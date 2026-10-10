@@ -85,7 +85,7 @@ class Window final
 	static constexpr int gameMarginSize = 400;
 
 	void povFromJson(const Json& data);
-	void setZ(const int32_t z);
+	void z = const int32_t z;
 	void setSpeedDisplay();
 	[[nodiscard]] Json povToJson() const;
 	[[nodiscard]] static std::chrono::milliseconds msSinceEpoch();

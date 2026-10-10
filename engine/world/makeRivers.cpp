@@ -63,7 +63,7 @@ void MakeRivers::makeRivers()
 				auto [otherRiver, otherRiverCuboid] = m_world.m_smallRivers.queryGetOneWithCuboidAndCondition(
 					adjacent,
 					[this, pathEnd](Cuboid riverCuboid, SmallRiverData river){
-						return riverCuboid.m_high.z() <= pathEnd.z() && river.fluidType == m_world.m_oceanFluidType;
+						return riverCuboid.m_high.z <= pathEnd.z && river.fluidType == m_world.m_oceanFluidType;
 					}
 				);
 				riverFlowingInto = otherRiver;
@@ -110,14 +110,14 @@ void MakeRivers::recordConnections()
 			{
 				auto [x, y] = adjacentOffsets::allWithSameZ[i];
 				if(
-					(x < 0 && point.x() == m_world.m_boundry.m_low.x()) ||
-					(y < 0 && point.y() == m_world.m_boundry.m_low.y())
+					(x < 0 && point.x == m_world.m_boundry.m_low.x) ||
+					(y < 0 && point.y == m_world.m_boundry.m_low.y)
 				)
 						continue;
 				Cuboid query = point.toCuboid();
-				if(point.z() != m_world.m_boundry.m_low.z())
+				if(point.z != m_world.m_boundry.m_low.z)
 					query.inflateDirection(Facing6::Below);
-				if(point.z() != m_world.m_boundry.m_high.z())
+				if(point.z != m_world.m_boundry.m_high.z)
 					query.inflateDirection(Facing6::Above);
 				if(m_world.m_smallRivers.queryAny(query))
 					connections.set(i);
@@ -141,7 +141,7 @@ std::vector<Point3D> MakeRivers::pathToRiverOrOcean(Point3D headwaters) const
 			point,
 			Config::World::maxRangeOfRiverToOcean,
 			// Fluid river is flowing to meet must be at the same or lower elevation.
-			[point](Cuboid cuboid, FluidTypeId){ return cuboid.m_high.z() <= point.z(); }
+			[point](Cuboid cuboid, FluidTypeId){ return cuboid.m_high.z <= point.z; }
 		);
 		return distanceToFluid.get() + cost;
 	};
@@ -169,7 +169,7 @@ std::vector<Point3D> MakeRivers::pathToRiverOrOcean(Point3D headwaters) const
 			return route;
 		}
 		// Find costs for adjacent and add to open list.
-		if(current.point.z() > m_world.m_boundry.m_low.z())
+		if(current.point.z > m_world.m_boundry.m_low.z)
 		{
 			// Next level down.
 			CuboidSet candidates = current.point.below().inflatedHorizontal().intersection(m_world.m_boundry).toSet();

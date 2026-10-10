@@ -40,7 +40,7 @@ void mapOverlay::drawTopBar(Window& window)
 	ImGui::SameLine();
 	ImGui::SetCursorScreenPos({windowWidth * 6 / 10.f, yPos});
 	Point3D location = window.getBlockUnderCursor();
-	ImGui::Text("%i, %i, %i", location.x().get(), location.y().get(), location.z().get());
+	ImGui::Text("%i, %i, %i", location.x.get(), location.y.get(), location.z.get());
 	ImGui::End();
 }
 void mapOverlay::drawAreaDetailPanel(Window& window)
@@ -73,7 +73,7 @@ void mapOverlay::drawAreaDetailPanel(Window& window)
 		}
 	}
 	// If there is open space above the area block then the top part is open space.
-	if(location.z() != world.m_boundry.m_high.z() && !world.m_solid.queryAny(location.above()))
+	if(location.z != world.m_boundry.m_high.z && !world.m_solid.queryAny(location.above()))
 	{
 		Quantity treeCount = world.m_trees.queryGetOne(location);
 		if(treeCount.exists())

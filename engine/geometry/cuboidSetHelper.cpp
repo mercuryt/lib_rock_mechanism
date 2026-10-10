@@ -98,8 +98,8 @@ CuboidSet cuboidSetHelper::randomCluster(Random& random, RandomClusterParamaters
 		sizeY = std::min(sizeY, max);
 		sizeZ = std::min(sizeZ, max);
 		Cuboid cuboid{
-			Point3D{center.x() + sizeX / 2, center.y() + sizeY / 2, center.z() + sizeZ / 2},
-			Point3D{center.x() - sizeX / 2, center.y() - sizeY / 2, center.z() - sizeZ / 2}
+			Point3D{center.x + sizeX / 2, center.y + sizeY / 2, center.z + sizeZ / 2},
+			Point3D{center.x - sizeX / 2, center.y - sizeY / 2, center.z - sizeZ / 2}
 		};
 		if(paramaters.area.intersects(cuboid))
 		{

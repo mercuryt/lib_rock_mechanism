@@ -44,8 +44,8 @@ MapWithOffsetCuboidKeys<CollisionVolume> Shape::makeOccupiedCuboidsWithFacing(Sh
 		case Facing4::East:
 			for(auto& [offsetCuboid, volume] : shapeDataPositions)
 			{
-				std::swap(offsetCuboid.m_high.data[0], offsetCuboid.m_high.data[1]);
-				std::swap(offsetCuboid.m_low.data[0], offsetCuboid.m_low.data[1]);
+				std::swap(offsetCuboid.m_high.x, offsetCuboid.m_high.y);
+				std::swap(offsetCuboid.m_low.x, offsetCuboid.m_low.y);
 				offsetCuboid = OffsetCuboid::create(offsetCuboid.m_high, offsetCuboid.m_low);
 				output.insert(offsetCuboid, volume);
 			}
@@ -53,10 +53,10 @@ MapWithOffsetCuboidKeys<CollisionVolume> Shape::makeOccupiedCuboidsWithFacing(Sh
 		case Facing4::South:
 			for(auto& [offsetCuboid, volume] : shapeDataPositions)
 			{
-				offsetCuboid.m_high.data[0] *= -1;
-				offsetCuboid.m_low.data[0] *= -1;
-				offsetCuboid.m_high.data[1] *= -1;
-				offsetCuboid.m_low.data[1] *= -1;
+				offsetCuboid.m_high.x *= -1;
+				offsetCuboid.m_low.x *= -1;
+				offsetCuboid.m_high.y *= -1;
+				offsetCuboid.m_low.y *= -1;
 				offsetCuboid = OffsetCuboid::create(offsetCuboid.m_high, offsetCuboid.m_low);
 				output.insert(offsetCuboid, volume);
 			}
@@ -64,10 +64,10 @@ MapWithOffsetCuboidKeys<CollisionVolume> Shape::makeOccupiedCuboidsWithFacing(Sh
 		case Facing4::West:
 			for(auto& [offsetCuboid, volume] : shapeDataPositions)
 			{
-				std::swap(offsetCuboid.m_high.data[0], offsetCuboid.m_high.data[1]);
-				std::swap(offsetCuboid.m_low.data[0], offsetCuboid.m_low.data[1]);
-				offsetCuboid.m_high.data[0] *= -1;
-				offsetCuboid.m_low.data[0] *= -1;
+				std::swap(offsetCuboid.m_high.x, offsetCuboid.m_high.y);
+				std::swap(offsetCuboid.m_low.x, offsetCuboid.m_low.y);
+				offsetCuboid.m_high.x *= -1;
+				offsetCuboid.m_low.x *= -1;
 				offsetCuboid = OffsetCuboid::create(offsetCuboid.m_high, offsetCuboid.m_low);
 				output.insert(offsetCuboid, volume);
 			}
@@ -250,8 +250,8 @@ Offset Shape::getZSize(ShapeId id)
 	Offset low = Offset::max();
 	for(const auto& [offsetCuboid, volume] : g_shapeData.m_positions[id])
 	{
-		high = std::max(high, offsetCuboid.m_high.z());
-		low = std::min(low, offsetCuboid.m_low.z());
+		high = std::max(high, offsetCuboid.m_high.z);
+		low = std::min(low, offsetCuboid.m_low.z);
 	}
 	return high - low + 1;
 }
@@ -259,19 +259,19 @@ Distance Shape::getDistanceFromBack(ShapeId id)
 {
 	OffsetCuboid boundry = g_shapeData.m_boundryOffsetCache[id][0];
 	// Default shapes face north. A negitive y value in the low point of the boundry indicates length behind location point.
-	if(boundry.m_low.y() == 0)
+	if(boundry.m_low.y == 0)
 		return {0};
-	assert(boundry.m_low.y() < 0);
-	return Distance::create((boundry.m_low.y() * - 1).get());
+	assert(boundry.m_low.y < 0);
+	return Distance::create((boundry.m_low.y * - 1).get());
 }
 Distance Shape::getDistanceFromFront(ShapeId id)
 {
 	OffsetCuboid boundry = g_shapeData.m_boundryOffsetCache[id][0];
 	// Default shapes face north. A position y value in the high point of the boundry indicates length in front of location point.
-	if(boundry.m_high.y() == 0)
+	if(boundry.m_high.y == 0)
 		return {0};
-	assert(boundry.m_high.y() > 0);
-	return Distance::create((boundry.m_high.y()).get());
+	assert(boundry.m_high.y > 0);
+	return Distance::create((boundry.m_high.y).get());
 }
 Distance Shape::getHeight(ShapeId id)
 {
@@ -285,13 +285,13 @@ Quantity Shape::getNumberOfPointsOnLeadingFaceAtOrBelowLevel(ShapeId id, const D
 	Offset zLevelOffset = Offset::create(zLevel.get());
 	for(const auto& [offsetCuboid, volume] : g_shapeData.m_positions[id])
 	{
-		assert(offsetCuboid.m_high.z() >= 0);
-		Offset offsetCuboidHighZ = offsetCuboid.m_high.z();
+		assert(offsetCuboid.m_high.z >= 0);
+		Offset offsetCuboidHighZ = offsetCuboid.m_high.z;
 		if(zLevelOffset <= offsetCuboidHighZ)
 		{
 			const OffsetCuboid leadingFace = offsetCuboid.getFace(Facing6::North);
-			Offset faceAreaPerZLevel = leadingFace.m_high.y() - leadingFace.m_low.y();
-			Offset distanceZ = std::min(zLevelOffset, offsetCuboidHighZ) - offsetCuboid.m_low.z();
+			Offset faceAreaPerZLevel = leadingFace.m_high.y - leadingFace.m_low.y;
+			Offset distanceZ = std::min(zLevelOffset, offsetCuboidHighZ) - offsetCuboid.m_low.z;
 			output += (faceAreaPerZLevel * distanceZ).get();
 		}
 	}
@@ -302,8 +302,8 @@ bool Shape::isInBoundsAt(ShapeId id, const Space& space, Point3D location, Facin
 	OffsetCuboid bounds = space.offsetBoundry();
 	OffsetCuboid offsetBounds = getOffsetCuboidBoundryWithFacing(id, facing);
 	return !(
-		((offsetBounds.m_high.data + location.data.cast<OffsetWidth>()) > bounds.m_high.data).any() ||
-		((offsetBounds.m_low.data + location.data.cast<OffsetWidth>()) < 0).any()
+		((offsetBounds.m_high.toCoordinates() + location.toCoordinates().cast<OffsetWidth>()) > bounds.m_high.toCoordinates()).any() ||
+		((offsetBounds.m_low.toCoordinates() + location.toCoordinates().cast<OffsetWidth>()) < 0).any()
 	);
 }
 bool Shape::hasShape(const std::string& name)

@@ -46,7 +46,7 @@ bool OpacityFacade::hasLineOfSight(const Point3D fromCoords, const Point3D toCoo
 	ParamaterizedLine line(fromCoords, toCoords);
 	if(m_fullOpacity.query(line))
 		return false;
-	if(fromCoords.z() != toCoords.z())
+	if(fromCoords.z != toCoords.z)
 		return !m_floorOpacity.query(line);
 	return true;
 }

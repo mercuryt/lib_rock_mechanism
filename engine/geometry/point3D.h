@@ -1,4 +1,4 @@
-// One Point3D has xyz dimensions of 1 meter by 1 meter by 2 meters.
+// One Point3DBase has xyz dimensions of 1 meter by 1 meter by 2 meters.
 // This File defines physical types.
 // numericTypes/idTypes.h defines id types, which don't ever change.
 // numericTypes/index.h defines index types, which do change and must be updated.
@@ -6,245 +6,352 @@
 #pragma once
 #include "../json.h"
 #include "../numericTypes/types.h"
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wduplicated-branches"
-#include "../../lib/Eigen/Dense"
-#pragma GCC diagnostic pop
 #include <compare>
 #include <cstdint>
 #include <iostream>
 #include <string>
 
-using Coordinates = Eigen::Array<DistanceWidth, 3, 1>;
-using Offsets = Eigen::Array<OffsetWidth, 3, 1>;
+struct Point3D;
 struct Offset3D;
 struct Cuboid;
 struct OffsetCuboid;
 struct CuboidSet;
 class AdjacentIndex;
 
-struct Point3D
+using Coordinates = Eigen::Array<DistanceWidth, 3, 1>;
+using Offsets = Eigen::Array<OffsetWidth, 3, 1>;
+
+template<typename T>
+concept PointOrOffset = std::same_as<T, Point3D> || std::same_as<T, Offset3D>;
+
+template<typename DistanceType>
+struct Point3DBase
 {
-	Coordinates data;
+	using DimensionType = DistanceType;
+	using CoordinatesType = std::conditional_t<std::is_same_v<DistanceType, Distance>, Coordinates, Offsets>;
+	using CuboidType = std::conditional_t<std::is_same_v<DistanceType, Distance>, Cuboid, OffsetCuboid>;
+	DistanceType x;
+	DistanceType y;
+	DistanceType z;
 	struct Primitive
 	{
-		DistanceWidth x;
-		DistanceWidth y;
-		DistanceWidth z;
+		DistanceType::Primitive x;
+		DistanceType::Primitive y;
+		DistanceType::Primitive z;
 		std::strong_ordering operator<=>(const Primitive& other) const = default;
+		NLOHMANN_DEFINE_TYPE_INTRUSIVE(Primitive, x, y, z);
 	};
-	using DimensionType = Distance;
-	Point3D() { data.fill(Distance::null().get()); }
-	Point3D(Coordinates v) : data(v) { }
-	Point3D(Primitive v) { data[0] = v.x; data[1] = v.y; data[2] = v.z; }
-	Point3D(const Distance x, const Distance y, const Distance z) : data(x.get(), y.get(), z.get()) { }
-	Point3D(const Point3D& other) : data(other.data) { }
-	void clampHigh(const Point3D other);
-	void clampLow(const Point3D other);
-	Point3D min(const Point3D other) const;
-	Point3D max(const Point3D other) const;
-	void clear();
-	void setX(const Distance x) { data[0] = x.get(); }
-	void setY(const Distance y) { data[1] = y.get(); }
-	void setZ(const Distance z) { data[2] = z.get(); }
-	void swap(Point3D& other) { std::swap(data, other.data); }
-	Point3D& operator+=(const Offset3D other);
-	Point3D& operator-=(const Offset3D other);
-	Point3D& operator=(const Point3D other) { data = other.data; return *this; }
-	[[nodiscard]] constexpr Primitive get() const { return {data[0], data[1], data[2]}; }
-	[[nodiscard]] Distance x() const { return Distance::create(data[0]); }
-	[[nodiscard]] Distance y() const { return Distance::create(data[1]); }
-	[[nodiscard]] Distance z() const { return Distance::create(data[2]); }
-	[[nodiscard]] Distance getDimension(Dimensions dimension) const;
-	[[nodiscard]] Point3D operator-(const Distance distance) const;
-	[[nodiscard]] Point3D operator+(const Distance distance) const;
-	[[nodiscard]] Point3D operator-(const DistanceWidth& distance) const;
-	[[nodiscard]] Point3D operator+(const DistanceWidth& distance) const;
-	[[nodiscard]] Point3D operator+(const Offset3D other) const;
-	[[nodiscard]] Point3D operator-(const Offset3D other) const;
-	[[nodiscard]] Point3D operator/(const int other) const;
-	[[nodiscard]] bool exists() const;
-	[[nodiscard]] bool empty() const;
-	[[nodiscard]] Point3D below() const;
-	[[nodiscard]] Point3D north() const;
-	[[nodiscard]] Point3D east() const;
-	[[nodiscard]] Point3D south() const ;
-	[[nodiscard]] Point3D west() const;
-	[[nodiscard]] Point3D above() const;
-	[[nodiscard]] bool operator==(const Point3D other) const { return (data == other.data).all();}
-	[[nodiscard]] bool operator!=(const Point3D other) const { return (data != other.data).any();}
-	[[nodiscard]] std::strong_ordering operator<=>(const Point3D other) const;
-	[[nodiscard]] Point3D subtractWithMinimum(const Distance value) const;
-	[[nodiscard]] Distance taxiDistanceTo(const Point3D other) const;
-	[[nodiscard]] Distance distanceTo(const Point3D other) const;
-	[[nodiscard]] Distance distanceTo(const Cuboid cuboid) const;
-	[[nodiscard]] DistanceFractional distanceToFractional(const Point3D other) const;
-	[[nodiscard]] DistanceFractional distanceToFractional(const Cuboid other) const;
-	[[nodiscard]] DistanceSquared distanceToSquared(const Point3D other) const;
-	[[nodiscard]] GDB_CALLABLE std::string toS() const;
-	[[nodiscard]] GDB_CALLABLE std::string operator()() const;
+	Point3DBase() = default;
+	Point3DBase(Primitive v) : x({v.x}), y({v.y}), z({v.z}) { }
+	Point3DBase(DistanceType _x, DistanceType _y, DistanceType _z) : x({_x}), y({_y}), z({_z}) { }
+	Point3DBase(DistanceType::Primitive _x, DistanceType::Primitive _y, DistanceType::Primitive _z) : x({_x}), y({_y}), z({_z}) { }
+	Point3DBase(CoordinatesType coordinates) : Point3DBase(coordinates[0], coordinates[1], coordinates[2]) { }
+	Point3DBase(const Point3DBase& other) = default;
+	Point3DBase& operator=(const Point3DBase& other) = default;
+	template<PointOrOffset Other >
+	void clampHigh(Other other) { x = std::min(x, other.x); y = std::min(y, other.y); z = std::min(z, other.z); }
+	template<PointOrOffset Other >
+	void clampLow(Other other) { x = std::max(x, other.x); y = std::max(y, other.y); z = std::max(z, other.z); }
+	void clear() { x.clear(); y.clear(); z.clear(); }
+	template<PointOrOffset Other>
+	[[nodiscard]] bool operator<=(Other other) const { return x <= other.x && y <= other.y && z <= other.z; }
+	template<PointOrOffset Other>
+	[[nodiscard]] bool operator>=(Other other) const { return x >= other.x && y >= other.y && z >= other.z; }
+	template<PointOrOffset Other>
+	[[nodiscard]] bool operator<(Other other) const { return x < other.x && y < other.y && z < other.z; }
+	template<PointOrOffset Other>
+	[[nodiscard]] bool operator>(Other other) const { return x > other.x && y > other.y && z > other.z; }
+	[[nodiscard]] std::strong_ordering operator<=>(int distance) const
+	{
+		if(x != distance)
+			return x <=> distance;
+		if(y != distance)
+			return y <=> distance;
+		return z <=> distance;
+	}
+	template<typename Self, PointOrOffset Other>
+	[[nodiscard]] std::strong_ordering operator<=>(this const Self self, Other other)
+	{
+		if(self.x != other.x.get())
+			return self.x <=> other.x.get();
+		if(self.y != other.y.get())
+			return self.y <=> other.y.get();
+		return self.z <=> other.z.get();
+	}
+	[[nodiscard]] bool operator==(const Point3DBase& other) const = default;
+	template<typename Self, PointOrOffset Other>
+	[[nodiscard]] bool operator==(this const Self self, Other other) { return self.x == other.x && self.y == other.y && self.z == other.z; }
+	[[nodiscard]] bool operator==(CoordinatesType coordinates) const { return x == coordinates[0] && y == coordinates[1] && z == coordinates[2]; }
+	template<typename Self, PointOrOffset Other >
+	auto operator+=(this Self&& self, Other other) -> std::remove_cvref_t<Self>
+	{
+		self.x += other.x.get();
+		self.y += other.y.get();
+		self.z += other.z.get();
+		return std::forward<Self>(self);
+	}
+	template<typename Self, PointOrOffset Other >
+	auto operator-=(this Self&& self, Other other) -> std::remove_cvref_t<Self>
+	{
+		self.x -= other.x.get();
+		self.y -= other.y.get();
+		self.z -= other.z.get();
+		return std::forward<Self>(self);
+	}
+	template<typename Self>
+	auto operator+=(this Self&& self, int value) -> std::remove_cvref_t<Self>
+	{ self.x += value; self.y += value; self.z += value; return std::forward<Self>(self); }
+	template<typename Self>
+	auto operator-=(this Self&& self, int value) -> std::remove_cvref_t<Self>
+	{ self.x -= value; self.y -= value; self.z -= value; return std::forward<Self>(self); }
+	template<typename Self>
+	auto operator+=(this Self&& self, DistanceType value) -> std::remove_cvref_t<Self>
+	{ self.x += value; self.y += value; self.z += value; return std::forward<Self>(self); }
+	template<typename Self>
+	auto operator-=(this Self&& self, DistanceType value) -> std::remove_cvref_t<Self>
+	{ self.x -= value; self.y -= value; self.z -= value; return std::forward<Self>(self); }
+	template<typename Self>
+	auto operator+=(this Self&& self, CoordinatesType coordinates) -> std::remove_cvref_t<Self>
+	{ self.x += coordinates[0]; self.y += coordinates[1]; self.z += coordinates[2]; return std::forward<Self>(self); }
+	template<typename Self>
+	auto operator-=(this Self&& self, CoordinatesType coordinates) -> std::remove_cvref_t<Self>
+	{ self.x -= coordinates[0]; self.y -= coordinates[1]; self.z -= coordinates[2]; return std::forward<Self>(self); }
+	template<typename Self>
+	auto operator*=(this Self&& self, int value) -> std::remove_cvref_t<Self>
+	{ self.x *= value; self.y *= value; self.z *= value; return std::forward<Self>(self); }
+	template<typename Self>
+	auto operator/=(this Self&& self, int value) -> std::remove_cvref_t<Self>
+	{ self.x /= value; self.y /= value; self.z /= value; return std::forward<Self>(self); }
+	template<typename Self>
+	auto operator*=(this Self&& self, DistanceType value) -> std::remove_cvref_t<Self>
+	{ self.x *= value; self.y *= value; self.z *= value; return std::forward<Self>(self); }
+	template<typename Self>
+	auto operator/=(this Self&& self, DistanceType value) -> std::remove_cvref_t<Self>
+	{ self.x /= value; self.y /= value; self.z /= value; return std::forward<Self>(self); }
+	template<typename Self, PointOrOffset Other >
+	[[nodiscard]] auto min(this const Self self, Other other) -> std::remove_cvref_t<Self>
+	{ return { std::min(self.x, other.x), std::min(self.y, other.y), std::min(self.z, other.z), }; }
+	template<typename Self, PointOrOffset Other >
+	[[nodiscard]] auto max(this const Self self, Other other) -> std::remove_cvref_t<Self>
+	{ return { std::max(self.x, DistanceType::create(other.x.get())), std::max(self.y, DistanceType::create(other.y.get())), std::max(self.z, DistanceType::create(other.z.get())) }; }
+	template<typename Self>
+	[[nodiscard]] auto operator-(this const Self self, int distance) -> std::remove_cvref_t<Self>
+	{ return { self.x - distance, self.y - distance, self.z - distance, }; }
+	template<typename Self>
+	[[nodiscard]] auto operator-(this const Self self, DistanceType distance) -> std::remove_cvref_t<Self>
+	{ return { self.x - distance.get(), self.y - distance.get(), self.z - distance.get(), }; }
+	template<typename Self, PointOrOffset Other >
+	[[nodiscard]] auto operator-(this const Self self, Other other) -> std::remove_cvref_t<Self>
+	{ return { self.x - other.x.get(), self.y - other.y.get(), self.z - other.z.get(), }; }
+	template<typename Self>
+	[[nodiscard]] auto operator+(this const Self self, int distance) -> std::remove_cvref_t<Self>
+	{ return { self.x + distance, self.y + distance, self.z + distance, }; }
+	template<typename Self>
+	[[nodiscard]] auto operator+(this const Self self, DistanceType distance) -> std::remove_cvref_t<Self>
+	{ return { self.x + distance, self.y + distance, self.z + distance, }; }
+	template<typename Self, PointOrOffset Other >
+	[[nodiscard]] auto operator+(this const Self self, Other other) -> std::remove_cvref_t<Self>
+	{ return { self.x + other.x.get(), self.y + other.y.get(), self.z + other.z.get(), }; }
+	template<typename Self>
+	[[nodiscard]] auto operator*(this const Self self, int distance) -> std::remove_cvref_t<Self>
+	{ return { self.x * distance, self.y * distance, self.z * distance, }; }
+	template<typename Self>
+	[[nodiscard]] auto operator/(this const Self self, int distance) -> std::remove_cvref_t<Self>
+	{ return { self.x / distance, self.y / distance, self.z / distance, }; }
+	template<typename Self>
+	[[nodiscard]] auto operator*(this const Self self, DistanceType distance) -> std::remove_cvref_t<Self>
+	{ return { self.x * distance, self.y * distance, self.z * distance, }; }
+	template<typename Self>
+	[[nodiscard]] auto operator/(this const Self self, DistanceType distance) -> std::remove_cvref_t<Self>
+	{ return { self.x / distance, self.y / distance, self.z / distance, }; }
+	[[nodiscard]] constexpr Primitive get() const { return {x.get(), y.get(), z.get()}; }
+	[[nodiscard]] DistanceType getDimension(Dimensions dimension) const;
+	[[nodiscard]] bool exists() const { return z.exists(); }
+	[[nodiscard]] bool empty() const { return z.empty(); }
+	template<typename Self>
+	[[nodiscard]] auto below(this const Self self) -> std::remove_cvref_t<Self>
+	 { auto output = self; --output.z; return output; }
+	template<typename Self>
+	[[nodiscard]] auto north(this const Self self) -> std::remove_cvref_t<Self>
+	 { auto output = self; ++output.y; return output; }
+	template<typename Self>
+	[[nodiscard]] auto east(this const Self self) -> std::remove_cvref_t<Self>
+	 { auto output = self; ++output.x; return output; }
+	template<typename Self>
+	[[nodiscard]] auto south(this const Self self) -> std::remove_cvref_t<Self>
+	 { auto output = self; --output.y; return output; }
+	template<typename Self>
+	[[nodiscard]] auto west(this const Self self) -> std::remove_cvref_t<Self>
+	 { auto output = self; --output.x; return output; }
+	template<typename Self>
+	[[nodiscard]] auto above(this const Self self) -> std::remove_cvref_t<Self>
+	 { auto output = self; ++output.z; return output; }
 	static const int hilbertOrder = 1;
 	[[nodiscard]] int hilbertNumber() const;
-	[[nodiscard]] Offset3D toOffset() const;
-	[[nodiscard]] Offset3D offsetTo(const Point3D other) const;
-	[[nodiscard]] Offset3D offsetTo(const Offset3D other) const;
-	[[nodiscard]] Offset3D applyOffset(const Offset3D other) const;
-	[[nodiscard]] bool isInFrontOf(const Point3D coordinates, const Facing4 facing) const;
-	// Return value uses east rather then north as 0.
-	[[nodiscard]] double degreesFacingTwords(const Point3D other) const;
-	[[nodiscard]] Facing4 getFacingTwords(const Point3D other) const;
-	[[nodiscard]] Facing6 getFacing6Twords(const Point3D other) const;
-	[[nodiscard]] Facing8 getFacingTwordsIncludingDiagonal(const Point3D other) const;
-	[[nodiscard]] bool isAdjacentTo(const Point3D point) const;
-	[[nodiscard]] bool isDirectlyAdjacentTo(const Point3D point) const;
-	[[nodiscard]] bool squareOfDistanceIsGreaterThen(const Point3D point, const DistanceFractional distanceSquared) const;
-	[[nodiscard]] bool contains(const Point3D point) const;
-	[[nodiscard]] bool contains(const Cuboid cuboid) const;
-	[[nodiscard]] bool isTouchingFaceFromInside(Cuboid cuboid) const;
-	[[nodiscard]] OffsetCuboid offsetCuboidRotated( const OffsetCuboid cuboid, const Facing4 previousFacing, const Facing4 newFacing) const;
-	[[nodiscard]] Offset3D offsetRotated( const Offset3D initialOffset, const Facing4 previousFacing, const Facing4 newFacing) const;
-	[[nodiscard]] Offset3D offsetRotated( const Offset3D initialOffset, const Facing4 facing) const;
-	[[nodiscard]] Offset3D translate(const Point3D previousPivot, const Point3D nextPivot, const Facing4 previousFacing, const Facing4 nextFacing) const;
-	[[nodiscard]] Offset3D shift(Facing6 facing, Distance distance = {1}) const;
-	[[nodiscard]] Offset3D shift(Facing4 facing, Distance distance = {1}) const;
-	[[nodiscard]] Offset3D atAdjacentIndex(const AdjacentIndex index) const;
-	[[nodiscard]] Cuboid getAllAdjacentIncludingOutOfBounds() const;
-	[[nodiscard]] Cuboid inflated(Distance distance = {1}) const;
-	[[nodiscard]] Cuboid inflatedHorizontal(Distance distance = {1}) const;
-	[[nodiscard]] Cuboid inflatedHorizontalAndBelow(Distance distance = {1}) const;
-	[[nodiscard]] Cuboid inflatedDirection(Facing6 facing, Distance distance = {1}) const;
-	[[nodiscard]] Cuboid boundry() const;
-	[[nodiscard]] Cuboid toCuboid() const;
-	[[nodiscard]] CuboidSet toSet() const;
-	//TODO: move to helper.
-	[[nodiscard]] bool isAdjacentToAny(const auto& points) const
+	template<typename Self>
+	[[nodiscard]] auto subtractWithMinimum(this const Self self, DistanceType value = {1}) -> std::remove_cvref_t<Self>
 	{
-		for(const Point3D point : points)
-			if(isAdjacentTo(point))
+		// TODO: assumes low boundry is always 0.
+		return {
+			self.x.subtractWithMinimum(value),
+			self.y.subtractWithMinimum(value),
+			self.z.subtractWithMinimum(value)
+		};
+	}
+	template<PointOrOffset Other>
+	[[nodiscard]] Distance taxiDistanceTo(Other other) const
+	{ return Distance::create(std::abs(x.get() - other.x.get()) + std::abs(y.get() - other.y.get()) + std::abs(z.get() - other.z.get())); }
+	template<PointOrOffset Other>
+	[[nodiscard]] Distance distanceTo(Other other) const
+	{
+		DistanceSquared squared = distanceToSquared(other);
+		return squared.unsquared();
+	}
+	[[nodiscard]] Distance distanceTo(CuboidType cuboid) const;
+	template<PointOrOffset Other>
+	[[nodiscard]] DistanceFractional distanceToFractional(Other other) const
+	{
+		DistanceSquared squared = distanceToSquared(other);
+		return DistanceFractional::create(pow((double)squared.get(), 0.5));
+	}
+	DistanceFractional distanceToFractional(CuboidType cuboid) const;
+	template<PointOrOffset Other>
+	[[nodiscard]] DistanceSquared distanceToSquared(Other other) const
+	{
+		auto dx = x.get() - other.x.get();
+		auto dy = y.get() - other.y.get();
+		auto dz = z.get() - other.z.get();
+		return DistanceSquared::create((dx * dx) + (dy * dy) + (dz * dz));
+	}
+	[[nodiscard]] GDB_CALLABLE std::string toS() const
+	{ return "(" + std::to_string(x.get()) + "," + std::to_string(y.get()) + "," + std::to_string(z.get()) + ")"; }
+	[[nodiscard]] GDB_CALLABLE std::string operator()() const { return toS(); }
+	template<typename Self, PointOrOffset Other>
+	[[nodiscard]] Offset3D offsetTo(this const Self self, Other other);
+	template<typename Self, PointOrOffset Other>
+	[[nodiscard]] Offset3D applyOffset(this const Self self, Other other);
+	template<typename Self, PointOrOffset Other>
+	[[nodiscard]] bool isInFrontOf(this const Self self, Other other, Facing4 facing);
+	template <typename Self>
+	[[nodiscard]] double degreesFacingTwords(this const Self self, Self other);
+	template <typename Self>
+	[[nodiscard]] Facing4 getFacingTwords(this const Self self, Self other);
+	template <typename Self>
+	[[nodiscard]] Facing8 getFacingTwordsIncludingDiagonal(this const Self self, Self other);
+	template <typename Self>
+	[[nodiscard]] Facing6 getFacing6Twords(this const Self self, Self other);
+	template <typename Self>
+	[[nodiscard]] bool isAdjacentTo(this const Self self, Self point)
+	{
+		assert(point != self);
+		return self + 1 >= point && self <= point + 1;
+	}
+	template <typename Self>
+	[[nodiscard]] bool squareOfDistanceIsGreaterThen(this const Self self, Self point, DistanceFractional distanceSquared)
+	{
+		return self.distanceToSquared(point) > distanceSquared.get();
+	}
+	template <typename Self, PointOrOffset Other>
+	[[nodiscard]] bool contains(this const Self self, Other point) { return self == point; }
+	template <typename Self>
+	[[nodiscard]] bool contains(this const Self self, CuboidType cuboid);
+	template <typename Self>
+	[[nodiscard]] bool isTouchingFaceFromInside(this const Self self, CuboidType cuboid);
+	[[nodiscard]] OffsetCuboid offsetCuboidRotated(const OffsetCuboid &cuboid, Facing4 previousFacing, Facing4 newFacing) const;
+	[[nodiscard]] Offset3D offsetRotated(Offset3D initialOffset, Facing4 previousFacing, Facing4 newFacing) const;
+	Offset3D offsetRotated(Offset3D initialOffset, Facing4 facing) const;
+	template <typename Self, PointOrOffset Other>
+	[[nodiscard]] Offset3D translate(this const Self &self, Other previousPivot, Other nextPivot, Facing4 previousFacing, Facing4 nextFacing);
+	template<typename Self>
+	[[nodiscard]] Offset3D shift(this const Self self, Facing6 facing, Distance distance = {1});
+	template<typename Self>
+	[[nodiscard]] Offset3D shift(this const Self self, Facing4 facing, Distance distance = {1});
+	template <typename Self>
+	[[nodiscard]] CuboidType getAllAdjacentIncludingOutOfBounds(this const Self self);
+	template <typename Self>
+	[[nodiscard]] CuboidType inflated(this const Self self, Distance distance = {1});
+	template <typename Self>
+	[[nodiscard]] CuboidType inflatedHorizontal(this const Self self, Distance distance = {1});
+	template <typename Self>
+	[[nodiscard]] CuboidType inflatedHorizontalAndBelow(this const Self self, Distance distance = {1});
+	template <typename Self>
+	[[nodiscard]] CuboidType inflatedDirection(this const Self self, Facing6 facing, Distance distance = {1});
+	template <typename Self>
+	[[nodiscard]] CuboidType boundry(this const Self self) { return self.toCuboid(); }
+	template <typename Self>
+	[[nodiscard]] CuboidType toCuboid(this const Self self) { return {self, self}; }
+	template <typename Self>
+	[[nodiscard]] CuboidSet toSet(this const Self self);
+	[[nodiscard]] CoordinatesType toCoordinates() const { return {x.get(), y.get(), z.get()}; }
+	template <typename Self>
+	[[nodiscard]] bool isAdjacentToAny(this const Self self, const auto &points)
+	{
+		for (Self point : points)
+			if (self.isAdjacentTo(point))
 				return true;
 		return false;
 	}
-	void log() const;
-	[[nodiscard]] static Point3D create(const Primitive primitive) { Point3D output; auto& data = output.data; data[0] = primitive.x; data[1] = primitive.y; data[2] = primitive.z; return output; }
-	[[nodiscard]] static Point3D create(const DistanceWidth x, const DistanceWidth y, const DistanceWidth z);
-	[[nodiscard]] static Point3D create(const Offset x, const Offset y, const Offset z);
-	[[nodiscard]] static Point3D create(const Offset3D offset);
-	[[nodiscard]] static Point3D create(const Offsets offset);
-	[[nodiscard]] static Point3D create(const Coordinates offset);
-	GDB_CALLABLE static Point3D createDbg(const DistanceWidth x, const DistanceWidth y, const DistanceWidth z);
+	void log() const { std::cout << toS() << std::endl; }
+	[[nodiscard]] static constexpr Primitive nullPrimitive() { return {DistanceType::null().get(), DistanceType::null().get(), DistanceType::null().get()}; }
+};
+static_assert(std::three_way_comparable<Distance, std::strong_ordering>);
+static_assert(std::equality_comparable<Distance>);
+struct Point3D final : public Point3DBase<Distance>
+{
+	using Point3DBase<Distance>::Point3DBase; // inherit constructors;
+	[[nodiscard]] Offset3D toOffset() const;
+	[[nodiscard]] static Point3D create(Primitive primitive) { return {primitive}; }
 	[[nodiscard]] static Point3D null() { return {}; }
-	[[nodiscard]] static constexpr Primitive nullPrimitive() { return {Distance::null().get(), Distance::null().get(), Distance::null().get()}; }
+	[[nodiscard]] static Point3D create(DistanceWidth x, DistanceWidth y, DistanceWidth z);
+	[[nodiscard]] static Point3D create(Offset x, Offset y, Offset z);
+	[[nodiscard]] static Point3D create(Offset3D offset);
+	using Point3DBase::max;
+	using Point3DBase::min;
 	[[nodiscard]] static Point3D max();
 	[[nodiscard]] static Point3D min();
-	struct Hash {
-		size_t operator()(const Point3D point) const
+	struct Hash
+	{
+		size_t operator()(Point3D point) const
 		{
-			const size_t& max = Distance::max().get();
-			return (size_t)point.x().get() + ((size_t)point.y().get() * max) + ((size_t)point.z().get() * max * max);
+			const size_t &max = Distance::max().get();
+			return (size_t)point.x.get() + ((size_t)point.y.get() * max) + ((size_t)point.z.get() * max * max);
 		}
 	};
 };
-inline void to_json(Json& data, const Point3D& point) { data = {point.x(), point.y(), point.z()}; }
-inline void from_json(const Json& data, Point3D& point)
+struct Offset3D final : public Point3DBase<Offset>
 {
-	data[0].get_to(point.data[0]);
-	data[1].get_to(point.data[1]);
-	data[2].get_to(point.data[2]);
-}
-inline void to_json(Json& data, const Point3D::Primitive& primitive) { data = {primitive.x, primitive.y, primitive.z}; }
-inline void from_json(const Json& data, Point3D::Primitive& primitive)
-{
-	data[0].get_to(primitive.x);
-	data[1].get_to(primitive.y);
-	data[2].get_to(primitive.z);
-}
-struct Point3D_fractional
-{
-	Eigen::Array3f data;
-	Point3D_fractional() = default;
-	static Point3D_fractional create(const Point3D point) { Point3D_fractional output; output.data = point.data.cast<float>(); return output; }
-	[[nodiscard]] int x() const { return data[0]; }
-	[[nodiscard]] int y() const { return data[1]; }
-	[[nodiscard]] int z() const { return data[2]; }
-};
-struct Offset3D
-{
-	using DimensionType = Offset;
-	Offsets data;
-	constexpr Offset3D() : data(Offset::null().get()) { }
-	constexpr Offset3D(Offset x, Offset y, Offset z) : data(x.get(), y.get(), z.get()) { }
-	constexpr Offset3D(int x, int y, int z) : data(x, y, z) { }
-	constexpr Offset3D(Offsets offsets) : data(offsets) { }
-	Offset3D(const Offset3D& other);
-	Offset3D(Point3D point);
-	Offset3D& operator=(Offset3D other);
-	Offset3D& operator=(Point3D other);
-	void operator*=(Offset other) { data *= other.get(); }
-	void operator*=(Distance distance) { data *= distance.get(); }
-	void operator/=(Offset other) { data /= other.get(); }
-	void operator/=(Distance distance) { data /= distance.get(); }
-	void operator+=(Offset other) { data += other.get(); }
-	void operator+=(Distance distance) { data += distance.get(); }
-	void operator+=(Offset3D other) { data += other.data; }
-	void operator-=(Offset other) { data -= other.get(); }
-	void operator-=(Distance distance) { data -= distance.get(); }
+	using Point3DBase<Offset>::Point3DBase; // inherit constructors;
 	void rotate2D(Facing4 facing);
-	void rotate2D(Facing4 oldFacing, const Facing4 newFacing);
+	void rotate2D(Facing4 oldFacing, Facing4 newFacing);
 	void rotate2DInvert(Facing4 facing);
-	void clampHigh(Offset3D other);
-	void clampLow(Offset3D other);
-	void clear() { data.fill(Offset::null().get()); }
-	void setX(Offset x);
-	void setY(Offset y);
-	void setZ(Offset z);
-	static constexpr int hilbertOrder = 1;
-	[[nodiscard]] int hilbertNumber() const;
-	[[nodiscard]] auto get() const { return data; }
-	[[nodiscard]] const Offset x() const { return Offset::create(data[0]); }
-	[[nodiscard]] const Offset y() const { return Offset::create(data[1]); }
-	[[nodiscard]] const Offset z() const { return Offset::create(data[2]); }
-	[[nodiscard]] Offset3D operator+(Offset3D other) const;
-	[[nodiscard]] Offset3D operator-(Offset3D other) const;
-	[[nodiscard]] Offset3D operator*(Offset3D other) const;
-	[[nodiscard]] Offset3D operator/(Offset3D other) const;
-	[[nodiscard]] Offset3D operator+(int other) const;
-	[[nodiscard]] Offset3D operator-(int other) const;
-	[[nodiscard]] Offset3D operator*(int other) const;
-	[[nodiscard]] Offset3D operator/(int other) const;
-	[[nodiscard]] bool operator==(Offset3D other) const { return (data == other.data).all();}
-	[[nodiscard]] bool operator!=(Offset3D other) const { return (data != other.data).any();}
-	[[nodiscard]] std::strong_ordering operator<=>(const Offset3D other) const;
-	[[nodiscard]] bool empty() const { return data[0] == Offset::null().get(); }
-	[[nodiscard]] bool exists() const { return !empty(); }
-	[[nodiscard]] std::string toS() const;
-	[[nodiscard]] Offset3D below() const;
-	[[nodiscard]] Offset3D north() const;
-	[[nodiscard]] Offset3D east() const;
-	[[nodiscard]] Offset3D south() const;
-	[[nodiscard]] Offset3D west() const;
-	[[nodiscard]] Offset3D above() const;
-	[[nodiscard]] Offset3D translate(Point3D previousPivot, Point3D nextPivot, Facing4 previousFacing, Facing4 nextFacing) const;
-	[[nodiscard]] Offset3D shift(Facing6 facing, Distance distance = {1}) const;
-	[[nodiscard]] Offset3D shift(Facing4 facing, Distance distance = {1}) const;
-	[[nodiscard]] Offset3D min(Offset3D other) const;
-	[[nodiscard]] Offset3D max(Offset3D other) const;
-	[[nodiscard]] Offset distanceTo(Offset3D other) const;
-	[[nodiscard]] Offset distanceTo(OffsetCuboid cuboid) const;
-	[[nodiscard]] Offset3D rotated2D(Facing4 oldFacing, Facing4 newFacing);
-	[[nodiscard]] static Offset3D null();
-	[[nodiscard]] static Offset3D min();
+	[[nodiscard]] Offset3D rotated2D(Facing4 facing) { auto output = *this; output.rotate2D(facing); return output; }
+	[[nodiscard]] Offset3D rotated2D(Facing4 oldFacing, const Facing4 newFacing) { auto output = *this; output.rotate2D(oldFacing, newFacing); return output; }
+	[[nodiscard]] Offset3D rotated2DInvert(Facing4 facing) { auto output = *this; output.rotate2DInvert(facing); return output; }
+	[[nodiscard]] Offset3D toOffset() const { return *this; }
+	[[nodiscard]] static Offset3D create(Primitive primitive) { return {primitive}; }
+	[[nodiscard]] static Offset3D null() { return {}; }
+	[[nodiscard]] static Offset3D create(Distance x, Distance y, Distance z);
+	[[nodiscard]] static Offset3D create(int x, int y, int z);
+	[[nodiscard]] static Offset3D create(Point3D point);
+	using Point3DBase::max;
+	using Point3DBase::min;
 	[[nodiscard]] static Offset3D max();
-	[[nodiscard]] static constexpr Offset3D create(OffsetWidth x, OffsetWidth y, OffsetWidth z) { return {Offset::create(x), Offset::create(y), Offset::create(z)}; }
-	GDB_CALLABLE static Offset3D createDbg(OffsetWidth x, OffsetWidth y, OffsetWidth z);
-
+	[[nodiscard]] static Offset3D min();
+	struct Hash
+	{
+		size_t operator()(Offset3D offset) const
+		{
+			const size_t &max = Distance::max().get();
+			return (size_t)offset.x.get() + ((size_t)offset.y.get() * max) + ((size_t)offset.z.get() * max * max);
+		}
+	};
 };
-inline void to_json(Json& data, const Offset3D& point) { data = {point.x(), point.y(), point.z()}; }
-inline void from_json(const Json& data, Offset3D& point)
+template <PointOrOffset PointT>
+inline void to_json(Json &data, const PointT &point) { data = {point.x, point.y, point.z}; }
+template <PointOrOffset PointT>
+inline void from_json(const Json &data, PointT &point)
 {
-	data[0].get_to(point.data[0]);
-	data[1].get_to(point.data[1]);
-	data[2].get_to(point.data[2]);
+	point.x = data[0].get<typename PointT::DimensionType>();
+	point.y = data[1].get<typename PointT::DimensionType>();
+	point.z = data[2].get<typename PointT::DimensionType>();
 }
-
-GDB_CALLABLE Offset3D createOffset(const OffsetWidth& x, const OffsetWidth& y, const OffsetWidth& z);
-GDB_CALLABLE Point3D createPoint(const DistanceWidth& x, const DistanceWidth& y, const DistanceWidth& z);

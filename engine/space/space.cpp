@@ -80,36 +80,36 @@ Point3D Space::getCenterAtGroundLevel() const
 Distance Space::getGroundLevel(Distance x, Distance y) const
 {
 	Point3D point(x, y, m_sizeZ - 1);
-	if(point.z() == 0)
+	if(point.z == 0)
 		return {0};
 	Point3D below = point.below();
-	while(!solid_isAny(below) && below.z() != 0)
+	while(!solid_isAny(below) && below.z != 0)
 	{
 		below = below.below();
 		point = below;
 	}
-	return point.z();
+	return point.z;
 }
 Cuboid Space::getAdjacentWithEdgeAndCornerAdjacent(Point3D point) const
 {
-	Cuboid output = {Point3D(point.data + 1), point.subtractWithMinimum(Distance::create(1))};
+	Cuboid output = {point + 1, point.subtractWithMinimum()};
 	return output.intersection(boundry());
 }
 SmallSet<Point3D> Space::getDirectlyAdjacent(Point3D point) const
 {
 	assert(boundry().contains(point));
 	SmallSet<Point3D> output;
-	if(point.x() != 0)
+	if(point.x != 0)
 		output.insert(point.west());
-	if(point.y() != 0)
+	if(point.y != 0)
 		output.insert(point.south());
-	if(point.z() != 0)
+	if(point.z != 0)
 		output.insert(point.below());
-	if(point.x() != m_sizeX - 1)
+	if(point.x != m_sizeX - 1)
 		output.insert(point.east());
-	if(point.y() != m_sizeY - 1)
+	if(point.y != m_sizeY - 1)
 		output.insert(point.north());
-	if(point.z() != m_sizeZ - 1)
+	if(point.z != m_sizeZ - 1)
 		output.insert(point.above());
 	return output;
 }
@@ -117,10 +117,10 @@ SmallSet<Point3D> Space::getAdjacentWithEdgeAndCornerAdjacentExceptDirectlyAbove
 {
 	SmallSet<Point3D> output;
 	output.reserve(24);
-	Cuboid cuboid = {Point3D(point.data + 1), point.subtractWithMinimum(Distance::create(1))};
+	Cuboid cuboid = {point + 1, point.subtractWithMinimum()};
 	cuboid = cuboid.intersection(boundry());
 	for(Point3D adjacent : cuboid)
-		if(adjacent.x() != point.x() || adjacent.y() != point.x())
+		if(adjacent.x != point.x || adjacent.y != point.x)
 			output.insert(adjacent);
 	return output;
 }
@@ -128,38 +128,38 @@ SmallSet<Point3D> Space::getDirectlyAdjacentOnSameZLevelOnly(Point3D point) cons
 {
 	SmallSet<Point3D> output;
 	output.reserve(4);
-	if(point.x() != 0)
+	if(point.x != 0)
 	{
 		Point3D copy = point;
-		copy.setX(point.x() - 1);
+		copy.x = point.x - 1;
 		output.insert(copy);
 	}
-	if(point.x() != m_sizeX - 1)
+	if(point.x != m_sizeX - 1)
 	{
 		Point3D copy = point;
-		copy.setX(point.x() + 1);
+		copy.x = point.x + 1;
 		output.insert(copy);
 	}
-	if(point.y() != 0)
+	if(point.y != 0)
 	{
 		Point3D copy = point;
-		copy.setY(point.y() - 1);
+		copy.y = point.y - 1;
 		output.insert(copy);
 	}
-	if(point.y() != m_sizeY - 1)
+	if(point.y != m_sizeY - 1)
 	{
 		Point3D copy = point;
-		copy.setY(point.y() + 1);
+		copy.y = point.y + 1;
 		output.insert(copy);
 	}
 	return output;
 }
 Cuboid Space::getAdjacentWithEdgeOnSameZLevelOnly(Point3D point) const
 {
-	Point3D high(point.data + 1);
-	high.z() = point.z();
+	Point3D high = point + 1;
+	high.z = point.z;
 	Point3D low = point.subtractWithMinimum({1});
-	low.z() = point.z();
+	low.z = point.z;
 	Cuboid output = {high, low};
 	return output.intersection(boundry());
 }
@@ -196,7 +196,7 @@ bool Space::canSeeIntoFromAlways(Point3D to, Point3D from) const
 		return false;
 	// looking up.
 	Cuboid toCuboid{to, to};
-	if(to.z() > from.z())
+	if(to.z > from.z)
 	{
 		const PointFeature& floor = pointFeature_at(toCuboid, PointFeatureTypeId::Floor);
 		if(floor.exists() && !MaterialType::getTransparent(floor.materialType))
@@ -207,7 +207,7 @@ bool Space::canSeeIntoFromAlways(Point3D to, Point3D from) const
 	}
 	// looking down.
 	Cuboid fromCuboid{from, from};
-	if(to.z() < from.z())
+	if(to.z < from.z)
 	{
 		const PointFeature& floor = pointFeature_at(fromCuboid, PointFeatureTypeId::Floor);
 		if(floor.exists() && !MaterialType::getTransparent(floor.materialType))
@@ -319,8 +319,8 @@ bool Space::canSeeThroughFrom(Point3D point, Point3D otherPoint) const
 	if(!canSeeThrough({point, point}))
 		return false;
 	// On the same level.
-	auto z = point.z();
-	auto otherZ = otherPoint.z();
+	auto z = point.z;
+	auto otherZ = otherPoint.z;
 	if(z == otherZ)
 		return true;
 	// looking up.
@@ -347,7 +347,10 @@ bool Space::isExposedToSky(Point3D point) const
 }
 bool Space::isEdge(Point3D point) const
 {
-	return (point.data == 0).any() && (point.data == m_dimensions).any();
+	// TODO: assumes lower bound is 0.
+	return
+		point.x == 0 || point.y == 0 || point.z == 0 ||
+		point.x == m_sizeX - 1 || point.y == m_sizeY - 1 || point.z == m_sizeZ - 1;
 }
 bool Space::isEdge(Cuboid cuboid) const
 {
@@ -365,7 +368,7 @@ Distance Space::getVerticalClearance(Cuboid cuboid) const
 {
 	// TODO:(optimization) binary rather then linear search?
 	Distance output{0};
-	Distance max = m_sizeZ - 1 - cuboid.m_high.z();
+	Distance max = m_sizeZ - 1 - cuboid.m_high.z;
 	Cuboid query = cuboid.getFaceAbove();
 	while(output != max)
 	{

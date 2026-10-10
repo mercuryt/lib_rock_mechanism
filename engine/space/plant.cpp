@@ -49,7 +49,7 @@ bool Space::plant_canGrowHereCurrently(const Point3D point, const PlantSpeciesId
 	if(PlantSpecies::getGrowsInSunLight(plantSpecies) != m_exposedToSky.check(point))
 		return false;
 	static MaterialTypeId dirtType = MaterialType::byName("dirt");
-	if(point.z() != 0)
+	if(point.z != 0)
 	{
 		Point3D below = point.below();
 		if(!solid_isAny(below) || m_solid.queryGetOne(below) != dirtType)
@@ -76,7 +76,7 @@ bool Space::plant_canGrowHereEver(const Point3D point, const PlantSpeciesId plan
 bool Space::plant_anythingCanGrowHereEver(const Point3D point) const
 {
 	static MaterialTypeId dirtType = MaterialType::byName("dirt");
-	if(point.z() != 0)
+	if(point.z != 0)
 	{
 		Point3D below = point.below();
 		if(!solid_isAny(below) || m_solid.queryGetOne(below) != dirtType)

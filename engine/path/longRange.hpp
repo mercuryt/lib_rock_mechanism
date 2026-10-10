@@ -391,9 +391,9 @@ template<longRangePath::LongRangeCondition LongRangeConditionT, longRangePath::S
 		// Inflate potential destination cuboid horizontally by radius plus 1 to check every point which could be adjacent from somewhere in this cuboid by shape,
 		// Also inflate low z by one and high z by shape height.
 		cuboid.inflateHorizontal(radiusPlusOne);
-		cuboid.m_high.setZ(cuboid.m_high.z() + height);
-		if(cuboid.m_low.z() != 0)
-			cuboid.m_low.setZ(cuboid.m_low.z() - 1);
+		cuboid.m_high.z = cuboid.m_high.z + height;
+		if(cuboid.m_low.z != 0)
+			cuboid.m_low.z = cuboid.m_low.z - 1;
 		return longRangeCondition(cuboid);
 	};
 	const Space& space = params.area.getSpace();
@@ -421,7 +421,7 @@ template<longRangePath::LongRangeCondition LongRangeConditionT, longRangePath::S
 		// Inflate potential destination cuboid horizontally by radius plus 1 to check every point which could be adjacent from somewhere in this cuboid by shape,
 		// Also inflate low z by one and set high z to shape height.
 		cuboid.inflateHorizontal(radius);
-		cuboid.m_high.setZ(cuboid.m_high.z() + height - 1);
+		cuboid.m_high.z = cuboid.m_high.z + height - 1;
 		return longRangeCondition(cuboid);
 	};
 	auto wrappedShortRangeCondition = [&space, &params, &shortRangeCondition](const Point3D point, const Facing4 facing) -> Point3D {
@@ -594,14 +594,14 @@ bool longRangePath::shapeCanEnterFrom(const Point3D to, const Point3D from, cons
 		Cuboid occupiedBoundry = occupiedAtTo.boundry();
 		if(occupiedBoundry.sizeZ() != 1)
 		{
-			occupiedBoundry.m_low.setZ(occupiedBoundry.m_low.z() + 1);
+			occupiedBoundry.m_low.z = occupiedBoundry.m_low.z + 1;
 			CuboidSet occupiedWithoutBottomLayer = occupiedAtTo.intersection(occupiedBoundry);
 			if(!space.pointFeature_multiTileCanEnterAtNonZeroZOffset(occupiedWithoutBottomLayer))
 				return false;
 		}
 	}
 	// Checks to ensure actors don't path through partitions.
-	if(to.z() != from.z())
+	if(to.z != from.z)
 	{
 		// If singleTile is true occupiedAtTo was never set. Set it here.
 		// TODO:(optimization) Write a path for singleTile that uses a point instead.
@@ -609,8 +609,8 @@ bool longRangePath::shapeCanEnterFrom(const Point3D to, const Point3D from, cons
 			occupiedAtTo.add(to);
 		else if(occupiedAtTo.empty())
 			occupiedAtTo = Shape::getCuboidsOccupiedAt(params.shape, space, to, facing);
-		CuboidSet flattened = occupiedAtTo.flattened(to.z());
-		if(to.z() < from.z())
+		CuboidSet flattened = occupiedAtTo.flattened(to.z);
+		if(to.z < from.z)
 			// Going down, shift up one to check for floors above the destination.
 			// Otherwise we are going up, so check for floors at destination.
 			flattened.shift({0, 0, 1}, {1});
@@ -642,7 +642,7 @@ bool longRangePath::shapeCanEnterWithFacing(const Point3D to, const Facing4 faci
 		Cuboid occupiedBoundry = occupiedAtTo.boundry();
 		if(occupiedBoundry.sizeZ() != 1)
 		{
-			occupiedBoundry.m_low.setZ(occupiedBoundry.m_low.z() + 1);
+			occupiedBoundry.m_low.z = occupiedBoundry.m_low.z + 1;
 			CuboidSet occupiedWithoutBottomLayer = occupiedAtTo.intersection(occupiedBoundry);
 			if(space.pointFeature_multiTileCanEnterAtNonZeroZOffset(occupiedWithoutBottomLayer))
 				return false;

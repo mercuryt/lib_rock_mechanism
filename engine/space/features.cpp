@@ -70,7 +70,7 @@ void Space::pointFeature_add(Cuboid cuboid, PointFeature feature)
 	m_area.m_visionRequests.maybeGenerateRequestsForAllWithLineOfSightTo(cuboid);
 	m_features.insert(cuboid, feature);
 	const bool materialTypeIsTransparent = MaterialType::getTransparent(feature.materialType);
-	if(PointFeatureType::byId(feature.pointFeatureType).opaque && !materialTypeIsTransparent && cuboid.m_high.z() != 0)
+	if(PointFeatureType::byId(feature.pointFeatureType).opaque && !materialTypeIsTransparent && cuboid.m_high.z != 0)
 		m_exposedToSky.maybeUnsetBeneathTopLayer(m_area, cuboid);
 	m_area.m_opacityFacade.update(m_area, cuboid);
 	m_area.m_hasPaths.update(m_area, cuboid.inflated({1}));
@@ -104,7 +104,7 @@ void Space::pointFeature_construct(Cuboid cuboid, PointFeatureTypeId pointFeatur
 		m_area.m_opacityFacade.update(m_area, point);
 		if(PointFeatureType::byId(pointFeatureType).opaque && !materialTypeIsTransparent)
 		{
-			if(point.z() != 0)
+			if(point.z != 0)
 				m_exposedToSky.maybeUnsetBeneathTopLayer(m_area, Cuboid::create(point, point));
 		}
 		m_area.m_hasPaths.update(m_area, getAdjacentWithEdgeAndCornerAdjacent(point));

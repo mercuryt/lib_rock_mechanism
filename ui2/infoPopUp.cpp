@@ -150,7 +150,7 @@ void drawInfoPopUp::point(Window& window)
 	Actors& actors = window.m_area->getActors();
 	Point3D point = window.m_areaOverlay.m_detailPoint;
 	Space& space = window.m_area->getSpace();
-	std::string coordinates = point.x().toS() + "," + point.y().toS() + "," + point.z().toS();
+	std::string coordinates = point.x.toS() + "," + point.y.toS() + "," + point.z.toS();
 	drawInfoPopUp::begin(coordinates);
 	if(space.solid_isAny(point))
 		ImGuiText(("solid " + MaterialType::getName(space.solid_get(point))));
@@ -159,7 +159,7 @@ void drawInfoPopUp::point(Window& window)
 		auto pointFeatures = space.pointFeature_getAll(point);
 		if(pointFeatures.empty())
 		{
-			if(point.z() != 0)
+			if(point.z != 0)
 			{
 				const Point3D& below = point.below();
 				const MaterialTypeId& belowSolidMaterial = space.solid_get(below);

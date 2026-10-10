@@ -210,5 +210,5 @@ template<typename NodeData, int splitThreashold, int mergeThreadshold>
 Octant Bool3D<NodeData, splitThreashold, mergeThreadshold>::getOctant(const Point3D center, const Point3D point)
 {
 	// Boolean values implicitly convert to either 1 or 0, then get bit shifted to the correct location, then merged with bitwise or.
-	return (point.x() > center.x()) << 2 | (point.y() > center.y()) << 1 | (point.z() > center.z());
+	return (point.x > center.x) << 2 | (point.y > center.y) << 1 | (point.z > center.z);
 }

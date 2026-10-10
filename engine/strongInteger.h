@@ -48,8 +48,10 @@ struct StrongInteger
 	constexpr Derived& operator*=(const Other other)
 	{
 		assert(exists());
-		if((other > 0 && data > 0) || (other < 0 && data < 0) )
+		if((other > 0 && data > 0))
 			assert(MAX_VALUE / other >= data);
+ 		else if(other < 0 && data < 0)
+			assert(MAX_VALUE / other <= data);
 		else if(other < 0) // other is negitive and data is positive.
 		{
 			assert(MIN_VALUE != 0);

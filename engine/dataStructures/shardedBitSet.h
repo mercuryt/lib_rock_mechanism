@@ -20,7 +20,7 @@ class ShardedBitSet
 	}
 	int convertPoint(const Point3D point)
 	{
-		const int shard = point.x() / shardWidth;
+		const int shard = point.x / shardWidth;
 		auto copy = point.data;
 		assert(copy[0] >= shard * shardWidth);
 		copy[0] -= shard * shardWidth;

@@ -44,11 +44,11 @@ Temperature World::getAverageTemperature(Point3D location) const
 	Temperature maxAmbiant = m_maxAmbiantTemperature;
 	Temperature minAmbiant = m_minAmbiantTemperature;
 	// Distance from equator reduces base temperature.
-	Temperature output{(TemperatureWidth)util::scaleByFractionRange(minAmbiant.get(), maxAmbiant.get(), location.y().get(), equator.get())};
+	Temperature output{(TemperatureWidth)util::scaleByFractionRange(minAmbiant.get(), maxAmbiant.get(), location.y.get(), equator.get())};
 	// Altititude reduces base temperature.
-	if(location.z() >= m_seaLevel)
+	if(location.z >= m_seaLevel)
 	{
-		float altitudeAdjustment = 1.f - (Config::World::temperatureLossFractionPerUnitAltitude * (float)(location.z() - m_seaLevel).get());
+		float altitudeAdjustment = 1.f - (Config::World::temperatureLossFractionPerUnitAltitude * (float)(location.z - m_seaLevel).get());
 		output *= altitudeAdjustment;
 	}
 	return output;

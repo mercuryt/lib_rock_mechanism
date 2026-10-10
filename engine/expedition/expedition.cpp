@@ -91,8 +91,8 @@ void SimulationHasExpeditions::setLocation(Expedition& expedition, Simulation& s
 void SimulationHasExpeditions::scheduleMove(Simulation& simulation, Expedition& expedition)
 {
 	MoveCost cost = Config::World::baseMoveCost;
-	Distance newZ = expedition.path.back().z();
-	int zDelta = newZ.get() - expedition.location.z().get();
+	Distance newZ = expedition.path.back().z;
+	int zDelta = newZ.get() - expedition.location.z.get();
 	if(zDelta > 0)
 		cost *= zDelta * Config::World::fractionToIncreaseCostByPerZLevelUp;
 	if(zDelta < 0)
@@ -235,7 +235,7 @@ void ExpeditionsHaveScheduledMovements::unschedule(ExpeditionId id, Step step)
 std::vector<ExpeditionId> ExpeditionsHaveScheduledMovements::doStep(Step step)
 {
 	std::vector<ExpeditionId> output;
-	if(m_data.back().first == step)
+	if(!m_data.empty() && m_data.back().first == step)
 	{
 		output = std::move(m_data.back().second);
 		m_data.pop_back();

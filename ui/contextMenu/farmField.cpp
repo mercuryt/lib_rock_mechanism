@@ -52,7 +52,7 @@ void ContextMenu::drawFarmFieldControls(const Point3D& point)
 			});
 		});
 	}
-	else if(point.z() != 0)
+	else if(point.z != 0)
 	{
 		const Point3D& below = point.below();
 		if(space.plant_anythingCanGrowHereEver(below))

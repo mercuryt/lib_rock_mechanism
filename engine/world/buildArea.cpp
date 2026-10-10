@@ -18,10 +18,10 @@ BuildArea::BuildArea(World& world, Simulation& simulation, Point3D location) :
 	Distance size = Config::World::defaultAreaSize;
 	m_area = &simulation.m_hasAreas->createArea(size, size, size, true);
 	makeClimate();
-	bool midair = !m_world.m_solid.queryAny(location) && (location.z() == 0 || !m_world.m_solid.queryAny(location.below()));
+	bool midair = !m_world.m_solid.queryAny(location) && (location.z == 0 || !m_world.m_solid.queryAny(location.below()));
 	if(m_world.m_fluid.queryAny(location))
 		makeUnderFluidSurfaceArea();
-	else if(location.z() != 0 && m_world.m_fluid.queryAny(location.below()))
+	else if(location.z != 0 && m_world.m_fluid.queryAny(location.below()))
 		makeFluidSurfaceArea();
 	else if(!midair)
 		makeTerrestrialArea();
@@ -38,7 +38,7 @@ void BuildArea::makeFluidSurfaceArea()
 	Space& space = m_area->getSpace();
 	Cuboid boundry = space.boundry();
 	Cuboid toFill = boundry;
-	toFill.m_high.setZ(boundry.sizeZ() * Config::World::ratioOfSurfaceToTotalAreaHeight);
+	toFill.m_high.z = boundry.sizeZ() * Config::World::ratioOfSurfaceToTotalAreaHeight;
 	space.fluid_add(toFill.toSet(), toFill.volume() * Config::maxPointVolume.get(), m_world.m_fluid.queryGetOne(m_area->m_location));
 	// TODO: fish and birds.
 }
@@ -50,7 +50,7 @@ void BuildArea::makeTerrestrialArea()
 	m_topSoilOrSandDepth = {random.getInRange(Config::World::minBedrockStartDepth.get(), Config::World::maxBedrockStartDepth.get())};
 	if(m_topSoilOrSandDepth != 0)
 		makeSoilOrSand();
-	m_endBedrockDepth = m_area->m_location.z() == 0 ? Config::World::lavaDepth : Distance{0};
+	m_endBedrockDepth = m_area->m_location.z == 0 ? Config::World::lavaDepth : Distance{0};
 	makeBedrock();
 	smooth(Config::World::smoothingFactor);
 	makeLava();
@@ -76,25 +76,25 @@ void BuildArea::makeAttractors()
 	Distance zLevel = space.m_sizeZ * Config::World::ratioOfSurfaceToTotalAreaHeight;
 	m_edgeAttractors = {
 		// Corners.
-		Point3D(areaBoundry.m_high.x(), areaBoundry.m_high.y(), zLevel), // NorthEast
-		Point3D(areaBoundry.m_low.x(), areaBoundry.m_high.y(), zLevel), // SouthEast
-		Point3D(areaBoundry.m_low.x(), areaBoundry.m_low.y(), zLevel), // SouthWest
-		Point3D(areaBoundry.m_high.x(), areaBoundry.m_low.y(), zLevel), // NorthWest
+		Point3D(areaBoundry.m_high.x, areaBoundry.m_high.y, zLevel), // NorthEast
+		Point3D(areaBoundry.m_low.x, areaBoundry.m_high.y, zLevel), // SouthEast
+		Point3D(areaBoundry.m_low.x, areaBoundry.m_low.y, zLevel), // SouthWest
+		Point3D(areaBoundry.m_high.x, areaBoundry.m_low.y, zLevel), // NorthWest
 		// Edges
-		Point3D(areaBoundry.m_high.x() / 2, areaBoundry.m_high.y(), zLevel), // North
-		Point3D(areaBoundry.m_high.x(), areaBoundry.m_high.y() / 2, zLevel), // East
-		Point3D(areaBoundry.m_high.x() / 2, areaBoundry.m_low.y(), zLevel), // South
-		Point3D(areaBoundry.m_low.x(), areaBoundry.m_high.y() / 2, zLevel), // West
+		Point3D(areaBoundry.m_high.x / 2, areaBoundry.m_high.y, zLevel), // North
+		Point3D(areaBoundry.m_high.x, areaBoundry.m_high.y / 2, zLevel), // East
+		Point3D(areaBoundry.m_high.x / 2, areaBoundry.m_low.y, zLevel), // South
+		Point3D(areaBoundry.m_low.x, areaBoundry.m_high.y / 2, zLevel), // West
 	};
 	// Adjust attractor zLevels according to surrounding areas.
 	Distance delta = Config::World::distanceAreaLandIsWarpedBySlopeOnWorldMap;
 	for(int i{0}; i < 8; ++i)
 	{
 		auto [x, y] = offsetsByIndex[i];
-		if(m_world.m_solid.queryAny(Point3D::create(location.applyOffset({x,y,1}))))
-			m_edgeAttractors[0].setZ(zLevel + delta);
-		else if(!m_world.m_solid.queryAny(Point3D::create(location.applyOffset({x,y,0}))))
-			m_edgeAttractors[0].setZ(zLevel - delta);
+		if(m_world.m_solid.queryAny(Point3D::create(location.applyOffset(Offset3D{x,y,1}))))
+			m_edgeAttractors[0].z = zLevel + delta;
+		else if(!m_world.m_solid.queryAny(Point3D::create(location.applyOffset(Offset3D{x,y,0}))))
+			m_edgeAttractors[0].z = zLevel - delta;
 	}
 	// Make chaos attractors.
 	Random& random = m_area->m_simulation.m_random;
@@ -103,12 +103,10 @@ void BuildArea::makeAttractors()
 	for(int i{0}; i < chaosAttractorCount; ++i)
 	{
 		Point3D attractor = random.getInCuboid(areaBoundry.getFaceAbove());
-		attractor.setZ(
-			{random.getInRange(
-				(zLevel - Config::World::maxChaosAttractorDeltaArea).get(),
-				(zLevel + Config::World::maxChaosAttractorDeltaArea).get()
-			)}
-		);
+		attractor.z = {random.getInRange(
+			(zLevel - Config::World::maxChaosAttractorDeltaArea).get(),
+			(zLevel + Config::World::maxChaosAttractorDeltaArea).get()
+		)};
 		m_chaosAttractors.push_back(attractor);
 	}
 }
@@ -130,19 +128,19 @@ void BuildArea::makeSurface()
 		{
 			DistanceFractional distance = attractor.distanceToFractional(point);
 			if(distance == 0)
-				return attractor.z();
+				return attractor.z;
 			float weight = 1.0 / distance.get();
 			weightAccum += weight;
-			weightedAccum += weight * attractor.z().get();
+			weightedAccum += weight * attractor.z.get();
 		}
 		for(Point3D attractor : m_chaosAttractors)
 		{
 			DistanceFractional distance = attractor.distanceToFractional(point);
 			if(distance == 0)
-				return attractor.z();
+				return attractor.z;
 			float weight = 1.0 / distance.get();
 			weightAccum += weight;
-			weightedAccum += weight * attractor.z().get();
+			weightedAccum += weight * attractor.z.get();
 		}
 		return {(DistanceWidth)(weightedAccum / weightAccum)};
 	};
@@ -152,13 +150,13 @@ void BuildArea::makeSurface()
 		Point3D center = cuboid.getCenter();
 		Distance cuboidZLevel = getZLevel(center);
 		cuboidZLevel = {random.getInRange((cuboidZLevel - Config::World::terrainFuzzIntensity).get(), (cuboidZLevel + Config::World::terrainFuzzIntensity).get())};
-		cuboid.m_high.setZ(cuboidZLevel);
-		cuboid.m_low.setZ(areaBoundry.m_low.z());
+		cuboid.m_high.z = cuboidZLevel;
+		cuboid.m_low.z = areaBoundry.m_low.z;
 		CuboidSet newlyAddedXY = cuboid.toSet();
 		newlyAddedXY.maybeRemove(filledSurface);
 		filledSpace += newlyAddedXY.volume();
 		m_surface.maybeAdd(cuboid);
-		cuboid.m_high.setZ(areaBoundry.m_high.z());
+		cuboid.m_high.z = areaBoundry.m_high.z;
 		filledSurface.maybeAdd(cuboid);
 	}
 	// Broadphase terrain generation done, fill in what's left.
@@ -172,8 +170,8 @@ void BuildArea::makeSurface()
 			(cuboidZLevel - Config::World::terrainFuzzIntensity).get(),
 			(cuboidZLevel + Config::World::terrainFuzzIntensity).get()
 		)};
-		cuboid.m_high.setZ(cuboidZLevel);
-		cuboid.m_low.setZ(areaBoundry.m_low.z());
+		cuboid.m_high.z = cuboidZLevel;
+		cuboid.m_low.z = areaBoundry.m_low.z;
 		m_surface.add(cuboid);
 	}
 }
@@ -182,7 +180,7 @@ void BuildArea::makeSoilOrSand()
 	Space& space = m_area->getSpace();
 	CuboidSet copy = m_surface;
 	for(Cuboid& cuboid : copy)
-		cuboid.m_low.setZ(std::max(cuboid.m_low.z(), cuboid.m_high.z() - m_topSoilOrSandDepth));
+		cuboid.m_low.z = std::max(cuboid.m_low.z, cuboid.m_high.z - m_topSoilOrSandDepth);
 	Percent averageHumidity = std::accumulate(m_area->m_hasRain.m_humidityBySeason.begin(), m_area->m_hasRain.m_humidityBySeason.end(), Percent{0}) / 4;
 	m_sandOrSoilType = averageHumidity < Config::World::minimumHumidityForDirt ?
 		MaterialType::byName("sand"):
@@ -195,8 +193,8 @@ void BuildArea::makeBedrock()
 	CuboidSet copy = m_surface;
 	for(Cuboid& cuboid : copy)
 	{
-		cuboid.m_high.setZ(std::max(cuboid.m_low.z(), cuboid.m_high.z() - m_topSoilOrSandDepth - 1));
-		cuboid.m_low.setZ(std::max(cuboid.m_low.z(), cuboid.m_high.z() - m_endBedrockDepth));
+		cuboid.m_high.z = std::max(cuboid.m_low.z, cuboid.m_high.z - m_topSoilOrSandDepth - 1);
+		cuboid.m_low.z = std::max(cuboid.m_low.z, cuboid.m_high.z - m_endBedrockDepth);
 	}
 	m_bedrockType = m_world.getBedrockType(m_area->m_location);
 	space.solid_setAll(copy, m_bedrockType, false);
@@ -206,7 +204,7 @@ void BuildArea::makeLava()
 	if(m_endBedrockDepth == 0)
 		return;
 	Cuboid cuboid  = m_area->getSpace().boundry();
-	cuboid.m_high.setZ(m_endBedrockDepth - 1);
+	cuboid.m_high.z = m_endBedrockDepth - 1;
 	m_area->getSpace().fluid_add(cuboid.toSet(), Config::maxPointVolume.get() * cuboid.volume(), FluidType::byName("lava"));
 }
 std::array<int64_t, 8> BuildArea::makeAdjacentFluidSources() const
@@ -219,13 +217,13 @@ std::array<int64_t, 8> BuildArea::makeAdjacentFluidSources() const
 	{
 		auto [x, y] = offsetsByIndex[i];
 		if(
-			(x < 0 && location.x() == m_world.m_boundry.m_low.x()) ||
-			(y < 0 && location.y() == m_world.m_boundry.m_low.x())
+			(x < 0 && location.x == m_world.m_boundry.m_low.x) ||
+			(y < 0 && location.y == m_world.m_boundry.m_low.x)
 		)
 				continue;
 		Cuboid query{
-			Point3D(location.x() + x, location.y() + y, location.z() + 1),
-			Point3D(location.x() + x, location.y() + y, location.z() - 1)
+			Point3D(location.x + x, location.y + y, location.z + 1),
+			Point3D(location.x + x, location.y + y, location.z - 1)
 		};
 		SmallRiverData riverData = m_world.m_smallRivers.queryGetOne(query);
 		if(!riverData.empty())
@@ -258,7 +256,7 @@ CuboidSet BuildArea::makeSmallRivers(const std::array<int64_t, 8>& adjacentFluid
 		if(adjacentFluidSources[i] != 0)
 		{
 			Point3D source = m_edgeAttractors[i];
-			source.setZ(center.z());
+			source.z = center.z;
 			ParamaterizedLine line(source, center);
 			CuboidSet riverbed = line.toSet();
 			int requiredCrossSection = adjacentFluidSources[i] / Config::maxPointVolume.get();
@@ -280,8 +278,8 @@ CuboidSet BuildArea::makeSmallLakes(CuboidSet rivers) const
 	Cuboid boundry = space.boundry();
 	Distance deflateDistance = std::min(boundry.sizeX(), boundry.sizeY()) / 2;
 	Cuboid cuboid = boundry.deflated(deflateDistance);
-	cuboid.m_high.z() = center.z();
-	cuboid.m_low.z() = center.z() - random.getInRange(Config::World::minSmallLakeDepth.get(), Config::World::maxSmallLakeDepth.get());
+	cuboid.m_high.z = center.z;
+	cuboid.m_low.z = center.z - random.getInRange(Config::World::minSmallLakeDepth.get(), Config::World::maxSmallLakeDepth.get());
 	CuboidSet lakes = cuboidSetHelper::randomCluster(random,{
 		.source=rivers, // This is a copy, randomCluster will modify it.
 		.area=cuboid,
@@ -291,7 +289,7 @@ CuboidSet BuildArea::makeSmallLakes(CuboidSet rivers) const
 		.minDimension=deflateDistance/Config::World::minRatioOfSmallLakeSizeToAreaSize
 	});
 	for(Cuboid& lakeCuboid : lakes)
-		lakeCuboid.m_high.setZ(center.z());
+		lakeCuboid.m_high.z = center.z;
 	return lakes;
 }
 void BuildArea::maybeMakeSmallRiversAndLakes()
@@ -326,8 +324,8 @@ void BuildArea::maybeMakeSmallRiversAndLakes()
 		if(adjacentFluidSources[i] != 0)
 		{
 			Point3D source = m_edgeAttractors[i];
-			while(!space.fluid_contains(source, water) && source.z() > space.boundry().m_low.z())
-				source.setZ(source.z() - 1);
+			while(!space.fluid_contains(source, water) && source.z > space.boundry().m_low.z)
+				source.z = source.z - 1;
 			assert(space.fluid_contains(source, water));
 			seeds.add(source);
 		}
@@ -362,7 +360,7 @@ void BuildArea::makePlants()
 	CuboidSet candidates = boundry.getFaceAbove().toSet();
 	CuboidSet fluidCandidates;
 	space.fluid_forEachCuboidAll([boundry, &fluidCandidates](Cuboid cuboid){
-		cuboid.m_high.setZ(boundry.m_high.z());
+		cuboid.m_high.z = boundry.m_high.z;
 		fluidCandidates.add(cuboid);
 	});
 	candidates.remove(fluidCandidates);
@@ -415,7 +413,7 @@ void BuildArea::maybeMakeRoads()
 	Distance range = std::max<Distance>({space.m_sizeX, space.m_sizeY, space.m_sizeZ});
 	static FluidTypeId water = FluidType::byName("water");
 	center = space.getPointInRangeWithCondition(center, range, [&space](Point3D point){
-		return point.z() != 0 && !space.fluid_contains(point.below(), water);
+		return point.z != 0 && !space.fluid_contains(point.below(), water);
 	});
 	CuboidSet roads;
 	BitSet<uint8_t, 8> directions = m_world.m_roads.queryGetOne(location);
@@ -454,7 +452,7 @@ void BuildArea::smooth(float factor)
 	std::array<CuboidSet, 4> toSmooth; // North, East, South, West.
 	for(Cuboid cuboid : space.solid_getAllCuboids())
 	{
-		cuboid.m_low.setZ(cuboid.m_high.z());
+		cuboid.m_low.z = cuboid.m_high.z;
 		for(Facing6 facing{Facing6::North}; facing != Facing6::Null; facing = Facing6((int)facing + 1))
 			if(facing != Facing6::Above && facing != Facing6::Below)
 			{
@@ -492,13 +490,13 @@ void BuildArea::maybeMakeShore()
 	for(int i{0}; i != 8; ++i)
 	{
 		auto [x, y] = offsetsByIndex[i];
-		Point3D adjacent = Point3D::create(m_area->m_location.applyOffset({x,y,0}));
+		Point3D adjacent = Point3D::create(m_area->m_location.applyOffset(Offset3D{x,y,0}));
 		FluidTypeId fluidType = m_world.m_fluid.queryGetOne(adjacent);
 		if(fluidType.exists())
 		{
 			Point3D attractor = m_edgeAttractors[i];
 			Cuboid seed = Cuboid::create(attractor);
-			Cuboid topOfBoundry = boundry.slicedAtZ(attractor.z());
+			Cuboid topOfBoundry = boundry.slicedAtZ(attractor.z);
 			switch(i)
 			{
 				// case 0-3 are corners, we can skip those.

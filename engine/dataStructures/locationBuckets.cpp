@@ -30,7 +30,7 @@ void LocationBucket::copyIndex(const LocationBucket& other, const LocationBucket
 	m_facing[index.get()] = other.m_facing[otherIndex.get()];
 	m_actors.add(other.m_actors[otherIndex]);
 }
-void LocationBucket::insert(const ActorReference actor, const Point3D coordinates, const DistanceSquared visionRangeSquared, const Facing4 facing)
+void LocationBucket::insert(ActorReference actor, const Point3D coordinates, const DistanceSquared visionRangeSquared, const Facing4 facing)
 {
 	LocationBucketContentsIndex index = LocationBucketContentsIndex::create(m_actors.size());
 	if(m_actors.size() == m_actors.capacity())
@@ -41,26 +41,26 @@ void LocationBucket::insert(const ActorReference actor, const Point3D coordinate
 	m_actors.add(actor);
 	sort();
 }
-void LocationBucket::remove(const ActorReference actor)
+void LocationBucket::remove(ActorReference actor)
 {
 	for(auto i = LocationBucketContentsIndex::create(0); i < m_actors.size(); ++i)
 		while(i < m_actors.size() && m_actors[i] == actor)
 			remove(i);
 }
-void LocationBucket::updateVisionRangeSquared(const ActorReference actor, const Point3D coordinates, const DistanceSquared visionRangeSquared)
+void LocationBucket::updateVisionRangeSquared(ActorReference actor, const Point3D coordinates, const DistanceSquared visionRangeSquared)
 {
 	for(auto i = LocationBucketContentsIndex::create(0); i < m_actors.size(); ++i)
-		if(m_actors[i] == actor && m_points[i.get()] == coordinates.data)
+		if(m_actors[i] == actor && coordinates == m_points[i.get()])
 		{
 			m_visionRangeSquared[i.get()] = visionRangeSquared.get();
 			// Vision range is only stored in first point, which is also the head and location (location may be changed later in development).
 			break;
 		}
 }
-bool LocationBucket::contains(const ActorReference actor, const Point3D coordinates) const
+bool LocationBucket::contains(ActorReference actor, const Point3D coordinates) const
 {
 	for(auto i = LocationBucketContentsIndex::create(0); i < m_actors.size(); ++i)
-		if(m_actors[i] == actor && (m_points.data.col(i.get()) == coordinates.data).all())
+		if(m_actors[i] == actor && coordinates == m_points.data.col(i.get()))
 			return true;
 	return false;
 }

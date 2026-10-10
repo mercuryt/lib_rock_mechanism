@@ -348,7 +348,7 @@ void Plants::doWildGrowth(const PlantIndex index, int count)
 				if(
 					space.shape_anythingCanEnterEver(point) &&
 					space.shape_getDynamicVolume(point) == 0 &&
-					point.z() > m_location[index].z()
+					point.z > m_location[index].z
 				)
 					candidates.push_back(point);
 		if(candidates.empty())

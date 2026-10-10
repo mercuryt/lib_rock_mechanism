@@ -40,6 +40,12 @@ void CuboidSetBase<CuboidType, PointType, CuboidSetType>::insertOrMerge(CuboidTy
 	m_cuboids.insert(cuboid);
 }
 template<typename CuboidType, typename PointType, typename CuboidSetType>
+void CuboidSetBase<CuboidType, PointType, CuboidSetType>::insertOrMerge(CuboidSetType cuboids)
+{
+	for(CuboidType cuboid : cuboids)
+		insertOrMerge(cuboid);
+}
+template<typename CuboidType, typename PointType, typename CuboidSetType>
 void CuboidSetBase<CuboidType, PointType, CuboidSetType>::destroy(int index)
 {
 	m_cuboids.eraseIndex(index);
@@ -77,7 +83,7 @@ void CuboidSetBase<CuboidType, PointType, CuboidSetType>::maybeRemove(CuboidType
 			continue;
 		else
 			for(CuboidType fragment : existingCuboid.getChildrenWhenSplitBy(cuboid))
-				add(fragment);
+				insertOrMerge(fragment);
 	}
 }
 template<typename CuboidType, typename PointType, typename CuboidSetType>
@@ -115,14 +121,14 @@ CuboidSetType CuboidSetBase<CuboidType, PointType, CuboidSetType>::shiftedDirect
 template<typename CuboidType, typename PointType, typename CuboidSetType>
 void CuboidSetBase<CuboidType, PointType, CuboidSetType>::shiftWest(Distance distance)
 {
-	assert(boundry().m_low.x() != 0);
+	assert(boundry().m_low.x != 0);
 	Offset3D offset{-1, 0, 0};
 	shift(offset, distance);
 }
 template<typename CuboidType, typename PointType, typename CuboidSetType>
 void CuboidSetBase<CuboidType, PointType, CuboidSetType>::shiftSouth(Distance distance)
 {
-	assert(boundry().m_low.y() != 0);
+	assert(boundry().m_low.y != 0);
 	Offset3D offset{0, -1, 0};
 	shift(offset, distance);
 }
@@ -214,34 +220,28 @@ void CuboidSetBase<CuboidType, PointType, CuboidSetType>::mergeInternal(CuboidTy
 template<typename CuboidType, typename PointType, typename CuboidSetType>
 PointType CuboidSetBase<CuboidType, PointType, CuboidSetType>::center() const
 {
-	Offset3D sum = Offset3D::create(0,0,0);
+	typename PointType::CoordinatesType sum{0,0,0};
 	int totalVolume = 0;
 	for(CuboidType cuboid : m_cuboids)
 	{
 		totalVolume += cuboid.volume();
 		for(PointType point : cuboid)
-			if constexpr(std::is_same_v<PointType, Offset3D>)
-				sum += point;
-			else
-				sum += point.toOffset();
+			sum += point.toCoordinates();
 	}
-	sum.data /= totalVolume;
-	if constexpr(std::is_same_v<PointType, Offset3D>)
-		return sum;
-	else
-		return PointType::create(sum);
+	sum /= totalVolume;
+	return PointType(sum);
 }
 template<typename CuboidType, typename PointType, typename CuboidSetType>
 PointType::DimensionType CuboidSetBase<CuboidType, PointType, CuboidSetType>::lowestZ() const
 {
-	CuboidType lowest = std::ranges::min(m_cuboids.m_data, {}, [&](CuboidType cuboid) { return cuboid.m_low.z(); });
-	return lowest.m_low.z();
+	CuboidType lowest = std::ranges::min(m_cuboids.m_data, {}, [&](CuboidType cuboid) { return cuboid.m_low.z; });
+	return lowest.m_low.z;
 }
 template<typename CuboidType, typename PointType, typename CuboidSetType>
 PointType::DimensionType CuboidSetBase<CuboidType, PointType, CuboidSetType>::highestZ() const
 {
-	CuboidType highest = std::ranges::min(m_cuboids.m_data, std::greater{}, [&](CuboidType cuboid) { return cuboid.m_high.z(); });
-	return highest.m_high.z();
+	CuboidType highest = std::ranges::min(m_cuboids.m_data, std::greater{}, [&](CuboidType cuboid) { return cuboid.m_high.z; });
+	return highest.m_high.z;
 }
 template<typename CuboidType, typename PointType, typename CuboidSetType>
 bool CuboidSetBase<CuboidType, PointType, CuboidSetType>::empty() const { return m_cuboids.empty(); }
@@ -264,7 +264,7 @@ template<typename CuboidType, typename PointType, typename CuboidSetType>
 bool CuboidSetBase<CuboidType, PointType, CuboidSetType>::contains(Point3D point) const
 {
 	for(CuboidType cuboid : m_cuboids)
-		if(cuboid.contains(point))
+		if(cuboid.contains(point.toOffset()))
 			return true;
 	return false;
 }
@@ -344,9 +344,9 @@ PointType CuboidSetBase<CuboidType, PointType, CuboidSetType>::getLowest() const
 {
 	PointType output{PointType::DimensionType::create(0), PointType::DimensionType::create(0), PointType::DimensionType::max()};
 	for(CuboidType cuboid : m_cuboids)
-			if(cuboid.m_low.z() < output.z())
+			if(cuboid.m_low.z < output.z)
 				output = cuboid.m_low;
-	assert(output.x().exists());
+	assert(output.x.exists());
 	return output;
 }
 template<typename CuboidType, typename PointType, typename CuboidSetType>
@@ -512,10 +512,10 @@ CuboidSetType CuboidSetBase<CuboidType, PointType, CuboidSetType>::slicedAtZ(Poi
 	// Iterate copies.
 	for(CuboidType cuboid : m_cuboids)
 	{
-		if(cuboid.m_high.z() < zLevel || cuboid.m_low.z() > zLevel)
+		if(cuboid.m_high.z < zLevel || cuboid.m_low.z > zLevel)
 			continue;
-		cuboid.m_high.setZ(zLevel);
-		cuboid.m_low.setZ(zLevel);
+		cuboid.m_high.z = zLevel;
+		cuboid.m_low.z = zLevel;
 		output.maybeAdd(cuboid);
 	}
 	return output;
@@ -538,19 +538,19 @@ void CuboidSetBase<CuboidType, PointType, CuboidSetType>::prepare()
 template<typename CuboidType, typename PointType, typename CuboidSetType>
 CuboidSetType CuboidSetBase<CuboidType, PointType, CuboidSetType>::adjacentSlicedAtZ(PointType::DimensionType zLevel) const
 {
-	assert(boundry().m_high.z() >= zLevel);
-	assert(boundry().m_low.z() <= zLevel);
+	assert(boundry().m_high.z >= zLevel);
+	assert(boundry().m_low.z <= zLevel);
 	CuboidSetType output;
 	// Iterate copies.
 	for(CuboidType cuboid : m_cuboids)
 	{
-		if(cuboid.m_high.z() < zLevel || cuboid.m_low.z() > zLevel)
+		if(cuboid.m_high.z < zLevel || cuboid.m_low.z > zLevel)
 			continue;
 		//TODO: Cuboid::inflateXAndY
 		cuboid.inflate({1});
 		// Make inflated cuboid into a flat slice.
-		cuboid.m_high.setZ(zLevel);
-		cuboid.m_low.setZ(zLevel);
+		cuboid.m_high.z = zLevel;
+		cuboid.m_low.z = zLevel;
 		CuboidSetType notContained = CuboidSetType::create(cuboid);
 		notContained.maybeRemoveAll(*this);
 		output.maybeAddAll(notContained);
@@ -564,8 +564,8 @@ CuboidSetType CuboidSetBase<CuboidType, PointType, CuboidSetType>::flattened(Poi
 	// Make a copy.
 	for(CuboidType cuboid : m_cuboids)
 	{
-		cuboid.m_high.setZ(zLevel);
-		cuboid.m_low.setZ(zLevel);
+		cuboid.m_high.z = zLevel;
+		cuboid.m_low.z = zLevel;
 		output.maybeAdd(cuboid);
 	}
 	return output;

@@ -359,7 +359,7 @@ void HasShapes<Derived, Index>::log(Index index) const
 		return;
 	}
 	Point3D coordinates = m_location[index];
-	std::cout << "[" << coordinates.x().get() << "," << coordinates.y().get() << "," << coordinates.z().get() << "]";
+	std::cout << "[" << coordinates.x.get() << "," << coordinates.y.get() << "," << coordinates.z.get() << "]";
 }
 template<class Derived, class Index>
 CuboidSet HasShapes<Derived, Index>::getCuboidsAbove(Index index) const

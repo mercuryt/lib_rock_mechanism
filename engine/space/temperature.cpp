@@ -21,7 +21,7 @@ void Space::temperature_freeze(const CuboidSet& cuboids, const FluidTypeId fluid
 		int64_t fluidVolume = (group.m_volume * toFreeze.volume()) / group.m_occupied.volume();
 		m_fluid.removeWithCondition(toFreeze, [fluidType](FluidData fluid) { return fluid.type == fluidType; });
 		group.m_volume -= fluidVolume;
-		Distance zLevel = toFreeze.boundry().m_low.z();
+		Distance zLevel = toFreeze.boundry().m_low.z;
 		// Iterate untill all fluidVolume is solidified.
 		while(fluidVolume > 0 && zLevel < m_sizeZ)
 		{
@@ -129,7 +129,7 @@ const Temperature Space::temperature_getAmbient(const Point3D point) const
 {
 	if(!m_exposedToSky.check(point))
 	{
-		if(point.z() <= Config::maxZLevelForDeepAmbiantTemperature)
+		if(point.z <= Config::maxZLevelForDeepAmbiantTemperature)
 			return Config::deepAmbiantTemperature;
 		else
 			return Config::undergroundAmbiantTemperature;
@@ -140,7 +140,7 @@ Temperature Space::temperature_getDailyAverageAmbient(const Point3D point) const
 {
 	if(!m_exposedToSky.check(point))
 	{
-		if(point.z() <= Config::maxZLevelForDeepAmbiantTemperature)
+		if(point.z <= Config::maxZLevelForDeepAmbiantTemperature)
 			return Config::deepAmbiantTemperature;
 		else
 			return Config::undergroundAmbiantTemperature;

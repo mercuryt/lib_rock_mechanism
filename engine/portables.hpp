@@ -477,7 +477,7 @@ bool Portables<Derived, Index, ReferenceIndex, isActors>::canFloatAtInFluidTypeW
 	const Space& space = this->m_area.getSpace();
 	FluidGroup* fluidGroup = space.fluid_getGroup(point, fluidType);
 	if(fluidGroup->m_stable)
-		return fluidGroup->m_highZ - floatDepth >= point.z();
+		return fluidGroup->m_highZ - floatDepth >= point.z;
 	else
 		return space.fluid_shapeIsMostlySurroundedByFluidOfTypeAtDistanceAboveLocationWithFacing(getShape(index), fluidType, floatDepth, point, facing);
 }
@@ -572,7 +572,7 @@ void Portables<Derived, Index, ReferenceIndex, isActors>::maybeFall(Index index)
 		return;
 	Space& space = this->m_area.getSpace();
 	const Point3D location = getLocation(index);
-	if(location.z() == 0)
+	if(location.z == 0)
 		return;
 	const Point3D below = location.below();
 	const ShapeId shape = getShape(index);
@@ -591,14 +591,14 @@ void Portables<Derived, Index, ReferenceIndex, isActors>::fall(Index index)
 	const Facing4& facing = getFacing(index);
 	Point3D location = getLocation(index);
 	assert(location.exists());
-	assert(location.z() != 0);
+	assert(location.z != 0);
 	assert(!canFloatAt(index, location, facing));
 	assert(!isFloating(index));
 	assert(location.exists());
 	Distance distance = Distance::create(0);
 	Point3D next;
 	const auto& occupied = this->getOccupied(index);
-	while(location.z() != 0)
+	while(location.z != 0)
 	{
 		next = location.below();
 		if(space.shape_canFitEverOrCurrentlyDynamic(next, shape, facing, occupied) && !canFloatAt(index, location, facing))

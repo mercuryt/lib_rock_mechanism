@@ -67,7 +67,7 @@ void AreaOverlay::drawTopBar(Window& window)
 	ImGui::SameLine();
 	ImGui::SetCursorScreenPos({windowWidth * 6 / 10.f, yPos});
 	Point3D point = window.m_blockUnderCursor;
-	ImGui::Text("%i, %i, %i", point.x().get(), point.y().get(), point.z().get());
+	ImGui::Text("%i, %i, %i", point.x.get(), point.y.get(), point.z.get());
 	ImGui::SameLine();
 	ImGui::SetCursorScreenPos({windowWidth * 8 / 10.f, yPos});
 	std::string selectModeName;

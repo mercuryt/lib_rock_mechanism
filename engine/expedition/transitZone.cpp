@@ -24,7 +24,7 @@ Point3D expeditionTransitZone::findArrivalPointInZone(const Area& toArea, const 
 	const Actors& actors = fromArea.getActors();
 	Facing4 facing4 = facing6ToFacing4(facing);
 	OffsetCuboid boundry = actors.lineLead_getHypotheticalStraightLineBoundry(leader, facing4);
-	Distance offset = Distance::create(boundry.m_low.y().get() * -1);
+	Distance offset = Distance::create(boundry.m_low.y.get() * -1);
 	return cuboidSetHelper::nearestPointToWithConiditon(zone, center, [&space, expeditionMoveType, boundry, facing4, offset](Point3D point){
 		// Move point forward so entire boundry is in area bounds.
 		OffsetCuboid shiftedBoundry = boundry.relativeToOffset(point.shift(facing4, offset));

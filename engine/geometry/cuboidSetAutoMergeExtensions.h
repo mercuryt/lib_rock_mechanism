@@ -100,11 +100,11 @@ protected:
 			cuboid.m_high.south(),
 			cuboid.m_high.east(),
 		};
-		if(cuboid.m_low.z() != 0)
+		if(cuboid.m_low.z != 0)
 			candidatePoints[3] = cuboid.m_low.below();
-		if(cuboid.m_low.z() != 0)
+		if(cuboid.m_low.z != 0)
 			candidatePoints[4] = cuboid.m_low.north();
-		if(cuboid.m_low.z() != 0)
+		if(cuboid.m_low.z != 0)
 			candidatePoints[5] = cuboid.m_low.west();
 		for(const Point3D point : candidatePoints)
 			if(point.exists())

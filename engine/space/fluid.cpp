@@ -120,8 +120,8 @@ CollisionVolume Space::fluid_volumeOfTypeContains(const Point3D point, const Flu
 	if(group == nullptr)
 		return {0};
 	bool isTrailingPoint{group->m_flowingUp ?
-		point.z() == group->m_lowZ :
-		point.z() == group->m_highZ
+		point.z == group->m_lowZ :
+		point.z == group->m_highZ
 	};
 	if(isTrailingPoint)
 		return CollisionVolume::create(group->trailingLevelFluidVolumePerPoint());
@@ -187,8 +187,8 @@ CollisionVolume Space::fluid_getTotalVolume(const Point3D point) const
 	{
 		FluidGroup& group = m_area.m_hasFluidGroups.byId(id);
 		if(
-			(group.m_flowingUp && group.m_lowZ != point.z()) ||
-			(!group.m_flowingUp && group.m_highZ != point.z())
+			(group.m_flowingUp && group.m_lowZ != point.z) ||
+			(!group.m_flowingUp && group.m_highZ != point.z)
 		)
 			return Config::maxPointVolume;
 		else
@@ -266,7 +266,7 @@ void Space::fluid_addSource(const CuboidSet& shape, FluidTypeId type, CollisionV
 bool Space::fluid_shapeIsMostlySurroundedByFluidOfTypeAtDistanceAboveLocationWithFacing(const ShapeId shape, const FluidTypeId fluidType, const Distance distance, const Point3D location, const Facing4 facing) const
 {
 	const CuboidSet toOccupy = Shape::getCuboidsOccupiedAt(shape, *this, location, facing);
-	const Distance floatLevel = location.z() + distance;
+	const Distance floatLevel = location.z + distance;
 	// Truncate toOccupy above the waterline and then flatten it there to create a horizontal cross-section.
 	const Point3D truncateAboveHigh(Distance::max(), Distance::max(), Distance::max());
 	const Point3D truncateAboveLow(Distance::min(), Distance::min(), floatLevel + 1);

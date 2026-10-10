@@ -36,7 +36,7 @@ struct OffsetArraySIMD
 	{
 		assert(m_nextIndex < size);
 		Eigen::Array<int, 3, 1> offsetConversionMulitpliers = space.m_pointToIndexConversionMultipliers.template cast<int>();
-		m_indexData[m_nextIndex] = (offset.data * offsetConversionMulitpliers).sum();
-		m_offsetData.col(m_nextIndex++) = offset.data;
+		m_indexData[m_nextIndex] = (offset.toCoordinates() * offsetConversionMulitpliers).sum();
+		m_offsetData.col(m_nextIndex++) = offset.toCoordinates();
 	}
 };

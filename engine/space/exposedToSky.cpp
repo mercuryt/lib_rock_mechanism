@@ -22,12 +22,12 @@ void PointsExposedToSky::maybeSetCuboid(Area& area, const Cuboid cuboid)
 		return;
 	// Extend exposed to the bottom of the space.
 	for(Cuboid& exposedCuboid : exposed)
-		exposedCuboid.m_low.setZ({0});
+		exposedCuboid.m_low.z = {0};
 	Space& space = area.getSpace();
 	// Remove solid and below from exposed.
 	space.solid_queryForEachCuboid(exposed.boundry(), [&](const Cuboid solidCuboid){
 		Cuboid cuboidShadow = solidCuboid;
-		cuboidShadow.m_low.setZ({0});
+		cuboidShadow.m_low.z = {0};
 		exposed.maybeRemove(cuboidShadow);
 	});
 	if(exposed.empty())
@@ -37,7 +37,7 @@ void PointsExposedToSky::maybeSetCuboid(Area& area, const Cuboid cuboid)
 		if(feature.pointFeatureType != PointFeatureTypeId::FloorGrate )
 		{
 			Cuboid shadow = featureCuboid;
-			shadow.m_low.setZ({0});
+			shadow.m_low.z = {0};
 			exposed.maybeRemove(shadow);
 		}
 	});
@@ -46,8 +46,8 @@ void PointsExposedToSky::maybeSetCuboid(Area& area, const Cuboid cuboid)
 	space.plant_updateGrowingStatus(exposed);
 	// Include the top layer of solid ground or floor.
 	for(Cuboid& exposedCuboid : exposed)
-		if(exposedCuboid.m_low.z() != 0)
-			exposedCuboid.m_low.setZ(exposedCuboid.m_low.z() - 1);
+		if(exposedCuboid.m_low.z != 0)
+			exposedCuboid.m_low.z = exposedCuboid.m_low.z - 1;
 	m_data.maybeInsert(exposed);
 	// record meltable.
 	space.solid_queryForEachWithCuboids(exposed, [&](const Cuboid materialCuboid, const MaterialTypeId materialType){
@@ -91,11 +91,11 @@ void PointsExposedToSky::unset(Area& area, const Point3D point)
 void PointsExposedToSky::maybeUnsetBeneathTopLayer(Area& area, const Cuboid cuboid)
 {
 	// Nothing below to unset.
-	if(cuboid.m_high.z() == 0)
+	if(cuboid.m_high.z == 0)
 		return;
 	Cuboid shadow = cuboid;
-	shadow.m_low.setZ({0});
-	shadow.m_high.setZ(shadow.m_high.z() - 1);
+	shadow.m_low.z = {0};
+	shadow.m_high.z = shadow.m_high.z - 1;
 	Space& space = area.getSpace();
 	CuboidSet setInShadow = m_data.queryGetLeaves(shadow);
 	if(setInShadow.empty())

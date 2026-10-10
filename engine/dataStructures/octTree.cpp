@@ -140,12 +140,12 @@ CuboidArray<8> ActorOctTree::subdivide(const Cuboid cuboid)
 	// AnyFacing will do since it is a cube.
 	Distance quarterWidth = cuboid.dimensionForFacing(Facing6::Above) / 4;
 	Point3D center = cuboid.getCenter();
-	Distance minX = center.x() - quarterWidth;
-	Distance maxX = center.x() + quarterWidth;
-	Distance minY = center.y() - quarterWidth;
-	Distance maxY = center.y() + quarterWidth;
-	Distance minZ = center.z() - quarterWidth;
-	Distance maxZ = center.z() + quarterWidth;
+	Distance minX = center.x - quarterWidth;
+	Distance maxX = center.x + quarterWidth;
+	Distance minY = center.y - quarterWidth;
+	Distance maxY = center.y + quarterWidth;
+	Distance minZ = center.z - quarterWidth;
+	Distance maxZ = center.z + quarterWidth;
 	CuboidArray<8> output;
 	output.insert(0, Cuboid::createCube({minX, minY, minZ}, quarterWidth));
 	output.insert(1, Cuboid::createCube({maxX, minY, minZ}, quarterWidth));
@@ -159,5 +159,5 @@ CuboidArray<8> ActorOctTree::subdivide(const Cuboid cuboid)
 }
 int ActorOctTree::getOctant(const Point3D center, const Point3D coordinates)
 {
-	return (coordinates.x() > center.x()) << 2 | (coordinates.y() > center.y()) << 1 | (coordinates.z() > center.z());
+	return (coordinates.x > center.x) << 2 | (coordinates.y > center.y) << 1 | (coordinates.z > center.z);
 }

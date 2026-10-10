@@ -22,7 +22,9 @@ template<typename CuboidType, typename PointType, typename CuboidSetType>
 struct CuboidSetBase
 {
 protected:
+	void insertOrMerge(PointType point) { insertOrMerge({point, point}); }
 	void insertOrMerge(CuboidType cuboid);
+	void insertOrMerge(CuboidSetType cuboids);
 	void destroy(const int cuboid);
 	// For merging contained cuboids.
 	void mergeInternal(CuboidType absorbed, const int absorber);
@@ -45,7 +47,7 @@ public:
 	{
 		assert(!shape.empty());
 		assert(!intersects(shape));
-		maybeAdd(shape);
+		insertOrMerge(shape);
 	}
 	void addAll(const auto& shape)
 	{

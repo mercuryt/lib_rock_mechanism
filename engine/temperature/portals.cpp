@@ -145,20 +145,20 @@ CuboidSet AreaHasPortalsBetweenOutSideAndInside::getPortals(Area& area, const Cu
 	// Extend candidates upwards to include solid above the top of the candidate area.
 	// This will be used to create "above".
 	for(Cuboid& cuboid : candidates)
-		if(cuboid.m_high.z() != space.m_sizeZ - 1)
-			cuboid.m_high.setZ((cuboid.m_high.z() + 1));
+		if(cuboid.m_high.z != space.m_sizeZ - 1)
+			cuboid.m_high.z = (cuboid.m_high.z + 1);
 	CuboidSet above = space.solid_queryCuboids(candidates).intersection(candidates);
 	// Ignore anything on the bottom most layer of above, below it would be outside of the cuboids paramater.
 	Cuboid boundry = cuboids.boundry();
 	above.maybeRemove(boundry.getFaceBelow());
 	CuboidSet output;
 	for(const Cuboid cuboid : above)
-		if(cuboid.m_low.z() != 0)
+		if(cuboid.m_low.z != 0)
 		{
 			Point3D high = cuboid.m_high;
-			high.setZ(cuboid.m_low.z() - 1);
+			high.z = cuboid.m_low.z - 1;
 			Point3D low = cuboid.m_low;
-			low.setZ(cuboid.m_low.z() - 1);
+			low.z = cuboid.m_low.z - 1;
 			Cuboid shadow = Cuboid::create(high, low);
 			output.add(shadow);
 		}

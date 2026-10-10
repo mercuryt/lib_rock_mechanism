@@ -61,16 +61,16 @@ bool longRangePath::checkPortalSize(const Cuboid to, const Cuboid from, const Pa
 	Distance overlapX;
 	Distance overlapY;
 	Distance overlapZ;
-	const Distance lowestHighZ = std::min(from.m_high.z(), to.m_high.z());
-	const Distance highestLowZ = std::max(from.m_low.z(), to.m_low.z());
+	const Distance lowestHighZ = std::min(from.m_high.z, to.m_high.z);
+	const Distance highestLowZ = std::max(from.m_low.z, to.m_low.z);
 	if(highestLowZ <= lowestHighZ)
 		overlapZ = lowestHighZ - highestLowZ;
-	const Distance lowestHighX = std::min(from.m_high.x(), to.m_high.x());
-	const Distance highestLowX = std::max(from.m_low.x(), to.m_low.x());
+	const Distance lowestHighX = std::min(from.m_high.x, to.m_high.x);
+	const Distance highestLowX = std::max(from.m_low.x, to.m_low.x);
 	if(highestLowX <= lowestHighX)
 		overlapX = lowestHighX - highestLowX;
-	const Distance lowestHighY = std::min(from.m_high.y(), to.m_high.y());
-	const Distance highestLowY = std::max(from.m_low.y(), to.m_low.y());
+	const Distance lowestHighY = std::min(from.m_high.y, to.m_high.y);
+	const Distance highestLowY = std::max(from.m_low.y, to.m_low.y);
 	if(highestLowY <= lowestHighY)
 		overlapY = lowestHighY - highestLowY;
 	if(overlapZ.empty())

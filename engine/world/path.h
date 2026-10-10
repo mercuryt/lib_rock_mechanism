@@ -52,7 +52,7 @@ CuboidSet makeEnterableWorld(World& world, MoveTypeId moveType, Cuboid cuboid)
 	{
 		Cuboid cuboidShiftedDownOne = cuboid.maybeShifted(Facing6::Below, {1});
 		world.m_solid.queryForEachCuboid(cuboidShiftedDownOne, [&](const Cuboid solidCuboid){
-			if(solidCuboid.m_high.z() != cuboid.sizeZ() - 1)
+			if(solidCuboid.m_high.z != cuboid.sizeZ() - 1)
 			{
 				Cuboid above = solidCuboid.intersection(cuboidShiftedDownOne).getFaceAbove();
 				above.shift(Facing6::Above, {1});

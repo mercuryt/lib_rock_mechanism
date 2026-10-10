@@ -20,7 +20,7 @@ SmallSet<Point3D> LinePath::toPoints() const
 	for(int i = 1; i != end; ++i)
 	{
 		ParamaterizedLine line(m_points[i - 1], m_points[i]);
-		Point3D point = line.begin;
+		Coordinates point = line.begin.toCoordinates();
 		while(true)
 		{
 			output.insert(point);
@@ -32,12 +32,12 @@ SmallSet<Point3D> LinePath::toPoints() const
 				if(accumulator[i] >= 1.f)
 				{
 					accumulator[i] -= 1.f;
-					point.data[i] += 1;
+					point[i] += 1;
 				}
 				else if(accumulator[i] <= -1.f)
 				{
 					accumulator[i] += 1.f;
-					point.data[i] -= 1;
+					point[i] -= 1;
 				}
 			}
 		}

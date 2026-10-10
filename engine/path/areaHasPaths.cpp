@@ -42,8 +42,8 @@ void AreaHasPathsForMoveType::update(Area& area, const Cuboid cuboid)
 	m_enterable.prepare();
 	// Update vertical clearance below.
 	CuboidSet levelBelow = CuboidSet::create(cuboid.getFaceBelow());
-	Distance z = cuboid.m_low.z();
-	const Distance cuboidBottom = cuboid.m_low.z();
+	Distance z = cuboid.m_low.z;
+	const Distance cuboidBottom = cuboid.m_low.z;
 	SmallSet<Cuboid> toUpdate;
 	// TODO:(optimization) This doesn't have to be a linear search.
 	while(z != 0)
@@ -55,7 +55,7 @@ void AreaHasPathsForMoveType::update(Area& area, const Cuboid cuboid)
 		if(levelBelow.empty())
 			break;
 		m_enterable.queryForEachWithCuboids(levelBelow, [&toUpdate, cuboidBottom](Cuboid enterableCuboid, EnterableData enterableData){
-			Distance clearanceLevel = enterableCuboid.m_high.z() + enterableData.verticalClearance;
+			Distance clearanceLevel = enterableCuboid.m_high.z + enterableData.verticalClearance;
 			if(clearanceLevel >= cuboidBottom)
 				// The vertical clearance level is high enough to be effected by changes in cuboid.
 				toUpdate.maybeInsert(enterableCuboid);

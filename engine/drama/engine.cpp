@@ -192,13 +192,13 @@ Facing4 DramaArc::getFacingAwayFromEdge(const Point3D point) const
 {
 	Space& space = m_area->getSpace();
 	assert(space.isEdge(point));
-	if(point.y() == 0)
+	if(point.y == 0)
 		return Facing4::South;
-	if(point.y() == space.m_dimensions[1])
+	if(point.y == space.m_dimensions[1])
 		return Facing4::North;
-	if(point.x() == space.m_dimensions[0])
+	if(point.x == space.m_dimensions[0])
 		return Facing4::West;
-	if(point.x() == 0)
+	if(point.x == 0)
 		return Facing4::East;
 	return Facing4::North;
 }

@@ -44,7 +44,7 @@ void InfoPopup::display(const Point3D& point)
 		auto pointFeatures = space.pointFeature_getAll(point);
 		if(pointFeatures.empty())
 		{
-			if(point.z() != 0)
+			if(point.z != 0)
 			{
 				const Point3D& below = point.below();
 				const MaterialTypeId& belowSolidMaterial = space.solid_get(below);

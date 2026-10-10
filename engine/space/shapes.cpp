@@ -79,7 +79,7 @@ bool Space::shape_canFitEver(const Point3D location, const ShapeId shape, const 
 	if(!features.empty())
 		return false;
 	// Check if tall shape intersects floor or hatch above ground level.
-	bool isFlat = toOccupyBoundry.m_high.z() == toOccupyBoundry.m_low.z();
+	bool isFlat = toOccupyBoundry.m_high.z == toOccupyBoundry.m_low.z;
 	if(isFlat)
 		return true;
 	Cuboid toOccupyBoundryWithoutLowestLevel = Cuboid{Point3D::create(toOccupyBoundry.m_high), Point3D::create(toOccupyBoundry.m_low.above())};
@@ -177,7 +177,7 @@ bool Space::shape_shapeAndMoveTypeCanEnterEverOrCurrentlyWithFacing(const Point3
 	MapWithCuboidKeys<CollisionVolume> toOccupy = Shape::getCuboidsOccupiedAtWithVolume(shape, *this, location, facing);
 	Cuboid shapeBoundry = Cuboid::create(offsetShapeBoundry);
 	toOccupy.maybeRemoveAll(occupied);
-	bool isFlat = shapeBoundry.m_high.z() == shapeBoundry.m_low.z();
+	bool isFlat = shapeBoundry.m_high.z == shapeBoundry.m_low.z;
 	Cuboid toOccupyBoundryWithoutLowestLevel = isFlat ? shapeBoundry : Cuboid{shapeBoundry.m_high, shapeBoundry.m_low.above()};
 	for(const auto& [cuboid, volume] : toOccupy)
 	{
@@ -253,10 +253,10 @@ bool Space::shape_moveTypeCanEnterFrom(const Point3D point, const MoveTypeId mov
 			return true;
 	}
 	// Can always enter on same z level.
-	if(point.z() == from.z())
+	if(point.z == from.z)
 		return true;
 	// Go Up.
-	if(point.z() > from.z())
+	if(point.z > from.z)
 	{
 		// Can't pass through floors,locked hatches, etc.
 		if(!pointFeature_canEnterFromBelow(point))
@@ -293,7 +293,7 @@ bool Space::shape_moveTypeCanEnterFrom(const Point3D point, const MoveTypeId mov
 		}
 	}
 	// Go Down.
-	if(point.z() < from.z())
+	if(point.z < from.z)
 	{
 		// Can't pass through floors,locked hatches, etc.
 		if(!pointFeature_canEnterFromBelow(from))
@@ -345,7 +345,7 @@ MoveCost Space::shape_moveCostFrom(const Point3D point, const MoveTypeId moveTyp
 		if(fluid_volumeOfTypeContains(point, fluidType) >= volume)
 			return Config::baseMoveCost;
 	// Double cost to go up if not fly, swim, or ramp (if climb).
-	if(point.z() > from.z() && !pointFeature_contains(from, PointFeatureTypeId::Ramp))
+	if(point.z > from.z && !pointFeature_contains(from, PointFeatureTypeId::Ramp))
 		return Config::goUpMoveCost;
 	return Config::baseMoveCost;
 }
@@ -420,7 +420,7 @@ CuboidSet Space::shape_getBelowPointsWithFacing(const Point3D point, const Shape
 	CuboidSet output;
 	for(const Cuboid cuboid : toOccupy)
 	{
-		if(cuboid.m_low.z() == 0)
+		if(cuboid.m_low.z == 0)
 			continue;
 		Cuboid belowFace = cuboid.getFace(Facing6::Below);
 		belowFace.shift(Facing6::Below, {1});
@@ -483,7 +483,7 @@ bool Space::shape_queryAnyDynamic(const Cuboid cuboid) const
 void Space::shape_queryRemoveFromDynamic(CuboidSet& cuboids) const { m_dynamic.queryRemove(cuboids); }
 bool Space::shape_canStandIn(const Point3D point) const
 {
-	if(point.z() == 0)
+	if(point.z == 0)
 		return false;
 	const Point3D otherPoint = point.below();
 	return (

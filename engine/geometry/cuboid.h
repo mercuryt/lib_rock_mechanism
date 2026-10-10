@@ -61,7 +61,7 @@ struct Cuboid
 	[[nodiscard]] Cuboid inflatedHorizontalAndBelow(Distance distance = {1}) const;
 	[[nodiscard]] Cuboid inflatedDirection(Facing6 facing, Distance distance = {1}) const;
 	[[nodiscard]] Cuboid deflated(Distance distance = {1}) const;
-	[[nodiscard]] constexpr Primitive get() const { return {.data={m_high.x().get(), m_high.y().get(), m_high.z().get(), m_low.x().get(), m_low.y().get(), m_low.z().get()}}; }
+	[[nodiscard]] constexpr Primitive get() const { return {.data={m_high.x.get(), m_high.y.get(), m_high.z.get(), m_low.x.get(), m_low.y.get(), m_low.z.get()}}; }
 	[[nodiscard]] constexpr static Primitive nullPrimitive() { auto d = Distance::null().get(); return {.data={d, d, d, d, d, d}}; }
 	[[nodiscard]] Cuboid boundry() const { return *this; }
 	[[nodiscard]] CuboidSet toSet() const;
@@ -90,7 +90,7 @@ struct Cuboid
 	[[nodiscard]] Point3D intersectionPoint(Cuboid cuboid) const;
 	[[nodiscard]] Point3D intersectionPoint(const CuboidSet& cuboid) const;
 	[[nodiscard]] std::pair<Point3D, Point3D> intersectionPoints(const ParamaterizedLine& line) const;
-	[[nodiscard]] Point3D intersectionPointForFace(const ParamaterizedLine& line, const Facing6 face) const;
+	[[nodiscard]] Point3D intersectionPointForFace(const ParamaterizedLine& line, Facing6 face) const;
 	[[nodiscard]] OffsetCuboid above() const;
 	[[nodiscard]] Cuboid getFace(Facing6 facing) const;
 	[[nodiscard]] Cuboid getFace(Facing4 facing) const;
@@ -112,7 +112,7 @@ struct Cuboid
 	[[nodiscard]] bool exists() const { return m_high.exists(); }
 	[[nodiscard]] bool operator==(Cuboid cuboid) const;
 	[[nodiscard]] Point3D getCenter() const;
-	[[nodiscard]] Distance dimensionForFacing(const Facing6 facing) const;
+	[[nodiscard]] Distance dimensionForFacing(Facing6 facing) const;
 	[[nodiscard]] Facing6 getFacing6TwordsOtherCuboid(Cuboid cuboid) const;
 	[[nodiscard]] Facing4 getFacing4TwordsOtherCuboid(Cuboid cuboid) const;
 	[[nodiscard]] bool isSomeWhatInFrontOf(Point3D position, const Facing4 facing) const;
@@ -130,7 +130,7 @@ struct Cuboid
 	[[nodiscard]] OffsetCuboid translate(Point3D previousPivot, Point3D nextPivot, const Facing4 previousFacing, const Facing4 nextFacing) const;
 	[[nodiscard]] OffsetCuboid offsetTo(Point3D point) const;
 	[[nodiscard]] SmallSet<Cuboid> sliceAtEachZ() const;
-	[[nodiscard]] Cuboid slicedAtZ(const Distance z) const;
+	[[nodiscard]] Cuboid slicedAtZ(Distance z) const;
 	[[nodiscard]] Distance sizeX() const;
 	[[nodiscard]] Distance sizeY() const;
 	[[nodiscard]] Distance sizeZ() const;
@@ -152,7 +152,7 @@ struct Cuboid
 	[[nodiscard]] static Cuboid fromPoint(Point3D point);
 	[[nodiscard]] static Cuboid fromPointPair(Point3D a, Point3D b);
 	[[nodiscard]] static Cuboid fromPointSet(const SmallSet<Point3D>& set);
-	[[nodiscard]] static Cuboid createCube(Point3D center, const Distance width);
+	[[nodiscard]] static Cuboid createCube(Point3D center, Distance width);
 	[[nodiscard]] static Cuboid create(OffsetCuboid cuboid);
 	[[nodiscard]] static Cuboid create(Primitive primitive);
 	class ConstIterator
@@ -182,7 +182,7 @@ struct Cuboid
 	[[nodiscard]] GDB_CALLABLE std::string toS() const;
 	[[nodiscard]] std::strong_ordering operator<=>(Cuboid other) const;
 	static Cuboid null() { return Cuboid(); }
-	static Cuboid create(const Offset3D high, const Offset3D low) { assert(low.z() >= 0); return {Point3D::create(high), Point3D::create(low)}; }
+	static Cuboid create(Offset3D high, Offset3D low) { assert(low.z >= 0); return {Point3D::create(high), Point3D::create(low)}; }
 	static Cuboid create(Point3D high, Point3D low);
 	static Cuboid create(Point3D point) { return create(point, point); }
 	struct Hash{

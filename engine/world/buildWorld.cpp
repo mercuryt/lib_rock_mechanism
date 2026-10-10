@@ -25,7 +25,7 @@ void BuildWorld::makeAttractors()
 	{
 		Point3D location = m_random->getInCuboidSet(candidates);
 		candidates.remove(location.inflatedHorizontal(Config::World::minDistanceBetweenWorldAttractors));
-		location.setZ(m_paramaters.seaLevel - m_random->getInRange(m_paramaters.oceanFloorMinDepth.get(), m_paramaters.oceanFloorMaxDepth.get()));
+		location.z = m_paramaters.seaLevel - m_random->getInRange(m_paramaters.oceanFloorMinDepth.get(), m_paramaters.oceanFloorMaxDepth.get());
 		m_attractorsWithMagnitudesAndDistanceExponentsAndMaxDistance.emplace_back(
 			location,
 			m_paramaters.oceanFloorAttractorWeight,
@@ -39,7 +39,7 @@ void BuildWorld::makeAttractors()
 	{
 		Point3D location = m_random->getInCuboidSet(candidates);
 		candidates.remove(location);
-		location.setZ(m_paramaters.seaLevel + m_random->getInRange(m_paramaters.mountainPeakMinHeight.get(), m_paramaters.mountainPeakMaxHeight.get()));
+		location.z = m_paramaters.seaLevel + m_random->getInRange(m_paramaters.mountainPeakMinHeight.get(), m_paramaters.mountainPeakMaxHeight.get());
 		m_attractorsWithMagnitudesAndDistanceExponentsAndMaxDistance.emplace_back(
 			location,
 			m_paramaters.mountainPeakAttractorWeight,
@@ -62,20 +62,20 @@ void BuildWorld::makeLand()
 		Distance width{m_random->getInRange((DistanceWidth)1, Config::World::maxSizeOfBroadPhaseCuboid.get())};
 		Distance length{m_random->getInRange((DistanceWidth)1, Config::World::maxSizeOfBroadPhaseCuboid.get())};
 		Point3D center{m_random->getInCuboidSet(toCover)};
-		Distance highX = Distance::create(std::min((int)m_world->m_boundry.m_high.x().get(), center.x().get() + (width.get() / 2)));
-		Distance highY = Distance::create(std::min((int)m_world->m_boundry.m_high.y().get(), center.y().get() + (length.get() / 2)));
-		Distance lowX = Distance::create(std::max((int)m_world->m_boundry.m_low.x().get(), center.x().get() - (width.get() / 2)));
-		Distance lowY = Distance::create(std::max((int)m_world->m_boundry.m_low.y().get(), center.y().get() - (length.get() / 2)));
+		Distance highX = Distance::create(std::min((int)m_world->m_boundry.m_high.x.get(), center.x.get() + (width.get() / 2)));
+		Distance highY = Distance::create(std::min((int)m_world->m_boundry.m_high.y.get(), center.y.get() + (length.get() / 2)));
+		Distance lowX = Distance::create(std::max((int)m_world->m_boundry.m_low.x.get(), center.x.get() - (width.get() / 2)));
+		Distance lowY = Distance::create(std::max((int)m_world->m_boundry.m_low.y.get(), center.y.get() - (length.get() / 2)));
 		Cuboid cuboid{ Point3D(highX, highY, {0}), Point3D(lowX, lowY, {0}) };
-		assert((cuboid.m_high.data >= cuboid.m_low.data).all());
+		assert(cuboid.m_high >= cuboid.m_low);
 		Distance zLevel = averageAttractors(center);
-		cuboid.m_high.setZ(zLevel);
-		assert(cuboid.m_low.z() == m_world->m_boundry.m_low.z());
+		cuboid.m_high.z = zLevel;
+		assert(cuboid.m_low.z == m_world->m_boundry.m_low.z);
 		CuboidSet cuboidSet = CuboidSet::create(cuboid);
 		m_world->m_solid.queryRemove(cuboidSet);
 		m_world->m_solid.maybeInsert(cuboidSet, m_paramaters.primaryBedrockMaterial);
-		cuboid.m_high.setZ(m_world->m_boundry.m_high.z());
-		cuboid.m_low.setZ(m_world->m_boundry.m_high.z());
+		cuboid.m_high.z = m_world->m_boundry.m_high.z;
+		cuboid.m_low.z = m_world->m_boundry.m_high.z;
 		CuboidSet newlyCovered = toCover.intersection(cuboid);
 		toCover.remove(cuboid);
 		areaCovered += newlyCovered.volume();
@@ -83,8 +83,8 @@ void BuildWorld::makeLand()
 	for(Cuboid cuboid : toCover)
 	{
 		Distance zLevel = averageAttractors(cuboid.getCenter());
-		cuboid.m_high.setZ(zLevel);
-		cuboid.m_low.setZ(m_world->m_boundry.m_low.z());
+		cuboid.m_high.z = zLevel;
+		cuboid.m_low.z = m_world->m_boundry.m_low.z;
 		m_world->m_solid.insert(cuboid, m_paramaters.primaryBedrockMaterial);
 	}
 	m_world->m_solid.prepare();
@@ -92,7 +92,7 @@ void BuildWorld::makeLand()
 void BuildWorld::makeOceans()
 {
 	Cuboid toFillCuboid = m_world->m_boundry;
-	toFillCuboid.m_high.setZ(m_world->m_seaLevel.subtractWithMinimum(1));
+	toFillCuboid.m_high.z = m_world->m_seaLevel.subtractWithMinimum(1);
 	CuboidSet toFill = toFillCuboid.toSet();
 	m_world->m_solid.queryRemove(toFill);
 	m_world->m_ocean.insert(toFill);
@@ -121,14 +121,14 @@ void BuildWorld::makeTrees()
 	if(m_world->m_seaLevel > m_paramaters.treesMaxZLevel)
 		return;
 	Cuboid candidatesBoundry = m_world->m_boundry;
-	candidatesBoundry.m_high.setZ(m_paramaters.treesMaxZLevel);
-	candidatesBoundry.m_low.setZ(m_paramaters.seaLevel);
+	candidatesBoundry.m_high.z = m_paramaters.treesMaxZLevel;
+	candidatesBoundry.m_low.z = m_paramaters.seaLevel;
 	candidatesBoundry.shift(Facing6::Below);
 	CuboidSet candidates = m_world->m_solid.queryGetIntersection(candidatesBoundry);
 	if(candidates.empty())
 		return;
 	for(Cuboid& cuboid : candidates)
-		cuboid.m_low.setZ(cuboid.m_high.z());
+		cuboid.m_low.z = cuboid.m_high.z;
 	candidates.shift(Facing6::Above);
 	m_world->m_solid.queryRemove(candidates);
 	if(candidates.empty())
@@ -171,8 +171,8 @@ Distance BuildWorld::averageAttractors(Point3D point)
 	float weightedAccumulator{0};
 	for(auto [attractor, magnitude, distanceExponent, maxDistance] : m_attractorsWithMagnitudesAndDistanceExponentsAndMaxDistance)
 	{
-		float dx = point.x().get() - attractor.x().get();
-		float dy = point.y().get() - attractor.y().get();
+		float dx = point.x.get() - attractor.x.get();
+		float dy = point.y.get() - attractor.y.get();
 		float distance = std::sqrt(dx * dx + dy * dy);
 		if(distance > maxDistance)
 			continue;
@@ -182,7 +182,7 @@ Distance BuildWorld::averageAttractors(Point3D point)
 		else
 			weight = magnitude / std::pow(distance, distanceExponent);
 		weightAccumulator += weight;
-		weightedAccumulator += weight * attractor.z().get();
+		weightedAccumulator += weight * attractor.z.get();
 	}
 	// sealevel attractor has no xy location, it affects all points equally.
 	weightedAccumulator += m_world->m_seaLevel.get() * m_paramaters.seaLevelAttractorWeight;

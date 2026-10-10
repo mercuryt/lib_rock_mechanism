@@ -102,7 +102,7 @@ void Space::solid_setNotCuboid(const Cuboid cuboid)
 	if(!wasTransparent)
 		m_area.m_opacityFacade.maybeRemoveFull(cuboid);
 	// Gravity.
-	if(cuboid.m_high.z() != m_sizeZ - 1)
+	if(cuboid.m_high.z != m_sizeZ - 1)
 	{
 		Cuboid aboveCuboid = cuboid.getFace(Facing6::Above);
 		aboveCuboid.shift(Facing6::Above, Distance::create(1));

@@ -14,7 +14,7 @@ CuboidSet Space::move_queryPathable(const Cuboid cuboid, const MoveTypeId moveTy
 		// Add on top of solid cuboids.
 		Cuboid cuboidShiftedDownOne = cuboid.maybeShifted(Facing6::Below, {1});
 		m_solid.queryForEachCuboid(cuboidShiftedDownOne, [&](const Cuboid solidCuboid){
-			if(solidCuboid.m_high.z() != m_sizeZ - 1)
+			if(solidCuboid.m_high.z != m_sizeZ - 1)
 			{
 				Cuboid above = solidCuboid.intersection(cuboidShiftedDownOne).getFaceAbove();
 				above.shift(Facing6::Above, {1});
@@ -22,12 +22,12 @@ CuboidSet Space::move_queryPathable(const Cuboid cuboid, const MoveTypeId moveTy
 			}
 		});
 		Cuboid cuboidExtendedDownOne = cuboid;
-		if(cuboid.m_low.z() != 0)
-			cuboidExtendedDownOne.m_low.setZ(cuboid.m_low.z() - 1);
+		if(cuboid.m_low.z != 0)
+			cuboidExtendedDownOne.m_low.z = cuboid.m_low.z - 1;
 		// Add features, both on and in.
 		m_features.queryForEachWithCuboids(cuboidExtendedDownOne, [&](const Cuboid featureCuboid, const PointFeature feature){
 			const PointFeatureType& type = PointFeatureType::byId(feature.pointFeatureType);
-			if(featureCuboid.m_high.z() != m_sizeZ - 1 && type.canStandAbove)
+			if(featureCuboid.m_high.z != m_sizeZ - 1 && type.canStandAbove)
 			{
 				Cuboid above = featureCuboid.intersection(cuboidExtendedDownOne).getFaceAbove();
 				above.shift(Facing6::Above, {1});
@@ -74,7 +74,7 @@ CuboidSet Space::move_queryPathable(const Cuboid cuboid, const MoveTypeId moveTy
 				else
 				{
 					// MoveType cannot breath this fluid, add only those parts on the top with air above them.
-					if(fluidCuboid.m_high.z() == m_sizeZ - 1)
+					if(fluidCuboid.m_high.z == m_sizeZ - 1)
 						return;
 					Cuboid above = fluidCuboid.getFaceAbove();
 					above.shift({0, 0, 1}, {1});
@@ -118,7 +118,7 @@ CuboidSet Space::move_queryPathable(const Cuboid cuboid, const MoveTypeId moveTy
 		// Filter out too shallow.
 		for(Cuboid fluidCuboid : fluidContainingCuboids)
 		{
-			Distance zLevel = fluidCuboid.m_high.z() - depth;
+			Distance zLevel = fluidCuboid.m_high.z - depth;
 			if(fluidCuboid.sizeZ() < depth)
 			{
 				CuboidSet filtered = CuboidSet::create(fluidCuboid);
@@ -128,15 +128,15 @@ CuboidSet Space::move_queryPathable(const Cuboid cuboid, const MoveTypeId moveTy
 				CuboidSet doesNotContainFluidProjectedOnToZLevel;
 				for(Cuboid doesNotContainCuboid : doesNotContainFluid)
 				{
-					doesNotContainCuboid.m_high.setZ(zLevel);
-					doesNotContainCuboid.m_low.setZ(zLevel);
+					doesNotContainCuboid.m_high.z = zLevel;
+					doesNotContainCuboid.m_low.z = zLevel;
 					doesNotContainFluidProjectedOnToZLevel.maybeAdd(doesNotContainCuboid);
 				}
 				CuboidSet containsFluidProjectedOnToZLevel;
 				for(Cuboid containsCuboid : containsFluid)
 				{
-					containsCuboid.m_high.setZ(zLevel);
-					containsCuboid.m_low.setZ(zLevel);
+					containsCuboid.m_high.z = zLevel;
+					containsCuboid.m_low.z = zLevel;
 					containsFluidProjectedOnToZLevel.maybeAdd(containsCuboid);
 				}
 				if(!containsFluidProjectedOnToZLevel.empty())
@@ -146,8 +146,8 @@ CuboidSet Space::move_queryPathable(const Cuboid cuboid, const MoveTypeId moveTy
 			}
 			else
 			{
-				fluidCuboid.m_high.setZ(zLevel);
-				fluidCuboid.m_low.setZ(zLevel);
+				fluidCuboid.m_high.z = zLevel;
+				fluidCuboid.m_low.z = zLevel;
 				output.add(fluidCuboid);
 			}
 		}
@@ -178,13 +178,13 @@ SmallSet<Cuboid> Space::move_splitCuboidByPartitions(const Cuboid cuboid) const
 	for(const Cuboid partitionCuboid : partitions)
 		partitionsSeperated.insertAll(partitionCuboid.sliceAtEachZ());
 	// Sort by z, descendnig.
-	partitionsSeperated.sortUnaryDescending([&](const Cuboid partitionedCuboid){ return partitionedCuboid.m_high.z(); });
+	partitionsSeperated.sortUnaryDescending([&](const Cuboid partitionedCuboid){ return partitionedCuboid.m_high.z; });
 	CuboidSet remainder = CuboidSet::create(cuboid);
 	// For each partition remove the space above it from remainder and add it to output.
 	for(const Cuboid partitionCuboid : partitionsSeperated)
 	{
 		Cuboid query = partitionCuboid;
-		query.m_high.setZ(cuboid.m_high.z());
+		query.m_high.z = cuboid.m_high.z;
 		output.insertAll(remainder.intersection(query).m_cuboids);
 		remainder.maybeRemove(query);
 	}
@@ -194,7 +194,7 @@ SmallSet<Cuboid> Space::move_splitCuboidByPartitions(const Cuboid cuboid) const
 }
 bool Space::move_cuboidCanBeEnteredFrom(const Cuboid from, const Cuboid to, const MoveTypeId moveType) const
 {
-	bool overlapZ = to.m_low.z() <= from.m_high.z() && to.m_high.z() >= from.m_low.z();
+	bool overlapZ = to.m_low.z <= from.m_high.z && to.m_high.z >= from.m_low.z;
 	if(overlapZ)
 		// Horizontal movement is always allowed.
 		return true;
@@ -202,10 +202,10 @@ bool Space::move_cuboidCanBeEnteredFrom(const Cuboid from, const Cuboid to, cons
 	// No need to check in short range pathing because enterable cuboids for float are always flat.
 	if(MoveType::getFloating(moveType).first.exists())
 		return false;
-	bool overlapX = to.m_low.x() <= from.m_high.x() && to.m_high.x() >= from.m_low.x();
-	bool overlapY = to.m_low.y() <= from.m_high.y() && to.m_high.y() >= from.m_low.y();
+	bool overlapX = to.m_low.x <= from.m_high.x && to.m_high.x >= from.m_low.x;
+	bool overlapY = to.m_low.y <= from.m_high.y && to.m_high.y >= from.m_low.y;
 	Cuboid portalAbove;
-	bool movingUp = to.m_low.z() > from.m_high.z();
+	bool movingUp = to.m_low.z > from.m_high.z;
 	if(movingUp)
 	{
 		if(MoveType::getSurface(moveType) && MoveType::getClimb(moveType) == 0)
@@ -216,7 +216,7 @@ bool Space::move_cuboidCanBeEnteredFrom(const Cuboid from, const Cuboid to, cons
 		}
 		portalAbove = to.inflated({{1}}).intersection(from);
 		portalAbove.shift({0,0,1}, {1});
-		portalAbove.m_low.setZ(portalAbove.m_high.z());
+		portalAbove.m_low.z = portalAbove.m_high.z;
 	}
 	else // Moving down.
 	{
@@ -228,7 +228,7 @@ bool Space::move_cuboidCanBeEnteredFrom(const Cuboid from, const Cuboid to, cons
 		}
 		portalAbove = from.inflated({{1}}).intersection(to);
 		portalAbove.shift({0,0,1}, {1});
-		portalAbove.m_low.setZ(portalAbove.m_high.z());
+		portalAbove.m_low.z = portalAbove.m_high.z;
 	}
 	CuboidSet aboveFiltered = CuboidSet::create(portalAbove);
 	m_solid.queryRemove(aboveFiltered);
@@ -240,7 +240,7 @@ bool Space::move_partitionExistsBetween(const Cuboid a, const Cuboid b) const
 {
 	if(a.overlapZ(b))
 		return false;
-	Cuboid high = (a.m_low.z() > b.m_high.z()) ? a : b;
+	Cuboid high = (a.m_low.z > b.m_high.z) ? a : b;
 	return m_features.queryAnyWithCondition(high.getFaceBelow(), [](const PointFeature feature) { return feature.blocksVerticalTravel(); });
 }
 bool Space::move_canSwimInAny(const Cuboid cuboid, const MoveTypeId moveType) const

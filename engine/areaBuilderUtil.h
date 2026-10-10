@@ -66,23 +66,23 @@ namespace areaBuilderUtil
 	{
 		Space& space = area.getSpace();
 		Point3D highCoordinates = cuboid.m_high;
-		for(Distance z = Distance::create(0); z != cuboid.m_high.z() + 2; ++ z)
+		for(Distance z = Distance::create(0); z != cuboid.m_high.z + 2; ++ z)
 		{
-			for(Distance x = Distance::create(0); x != highCoordinates.x() + 1; ++x)
+			for(Distance x = Distance::create(0); x != highCoordinates.x + 1; ++x)
 			{
 				space.solid_set({x, Distance::create(0), z}, materialType, false);
 				space.solid_set({x, space.m_sizeY - 1, z}, materialType, false);
 			}
-			for(Distance y = Distance::create(0); y != highCoordinates.y() + 1; ++y)
+			for(Distance y = Distance::create(0); y != highCoordinates.y + 1; ++y)
 			{
 				space.solid_set({Distance::create(0), y, z}, materialType, false);
 				space.solid_set({space.m_sizeX - 1, y, z}, materialType, false);
 			}
 		}
-		for(Distance x = Distance::create(0); x != highCoordinates.x() + 1; ++x)
-			for(Distance y = Distance::create(0); y != highCoordinates.y() + 1; ++y)
+		for(Distance x = Distance::create(0); x != highCoordinates.x + 1; ++x)
+			for(Distance y = Distance::create(0); y != highCoordinates.y + 1; ++y)
 				space.pointFeature_construct(
-					Cuboid::create({x, y, highCoordinates.z() + 1}), PointFeatureTypeId::Floor, materialType
+					Cuboid::create({x, y, highCoordinates.z + 1}), PointFeatureTypeId::Floor, materialType
 				);
 	}
 	// TODO: low and high should be inverted.

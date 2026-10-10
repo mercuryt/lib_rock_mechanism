@@ -42,7 +42,7 @@ void drawArea::main(Window& window)
 					rough.removeAll(constructed);
 				roughFloorSprite.drawRepeatedAndTinted(window, rough, color);
 			}
-			if(cuboid.m_low.y() != 0)
+			if(cuboid.m_low.y != 0)
 			{
 				Cuboid southFace = cuboid.getFaceSouth();
 				CuboidSet southResult = CuboidSet::create(southFace);
@@ -61,7 +61,7 @@ void drawArea::main(Window& window)
 					roughWallSouthSprite.drawRepeatedAndTinted(window, southResult, color);
 				}
 			}
-			if(cuboid.m_low.x() != 0)
+			if(cuboid.m_low.x != 0)
 			{
 				Cuboid westFace = cuboid.getFaceWest();
 				CuboidSet westResult = CuboidSet::create(westFace);
@@ -80,7 +80,7 @@ void drawArea::main(Window& window)
 					roughWallWestSprite.drawRepeatedVerticallyAndTintedAndRightAligned(window, westResult, color);
 				}
 			}
-			if(cuboid.m_low.x() != 0 && cuboid.m_low.y() != 0)
+			if(cuboid.m_low.x != 0 && cuboid.m_low.y != 0)
 			{
 				Point3D location = cuboid.m_low;
 				bool constructed = space.isConstructed(location);
@@ -119,7 +119,7 @@ void drawArea::main(Window& window)
 	space.solid_queryForEachWithCuboids(thisLevel, [&](const Cuboid cuboid, const MaterialTypeId materialTypeId) {
 		const SDL_Color& color = displayData::materialColors[materialTypeId];
 		colorOnCuboid(window, cuboid, color);
-		if(cuboid.m_low.y() != 0)
+		if(cuboid.m_low.y != 0)
 		{
 			Cuboid southFace = cuboid.getFaceSouth();
 			CuboidSet southResult = CuboidSet::create(southFace);
@@ -138,7 +138,7 @@ void drawArea::main(Window& window)
 				roughWallSouthSprite.drawRepeatedAndTinted(window, southResult, color);
 			}
 		}
-		if(cuboid.m_low.x() != 0)
+		if(cuboid.m_low.x != 0)
 		{
 			Cuboid westFace = cuboid.getFaceWest();
 			CuboidSet westResult = CuboidSet::create(westFace);
@@ -157,7 +157,7 @@ void drawArea::main(Window& window)
 				roughWallWestSprite.drawRepeatedVerticallyAndTintedAndRightAligned(window, westResult, color);
 			}
 		}
-		if(cuboid.m_low.x() != 0 && cuboid.m_low.y() != 0)
+		if(cuboid.m_low.x != 0 && cuboid.m_low.y != 0)
 		{
 			Point3D location = cuboid.m_low;
 			bool constructed = space.isConstructed(location);
@@ -313,9 +313,9 @@ void drawArea::nonGroundCoverPlant(Window& window, const PlantIndex plant, const
 				}
 				else
 				{
-					if(point.x() == location.x() && point.y() == location.y())
+					if(point.x == location.x && point.y == location.y)
 					{
-						if(point.z() == space.m_sizeZ)
+						if(point.z == space.m_sizeZ)
 						{
 							display.sprite.drawArea(window, point);
 						}
@@ -360,8 +360,8 @@ void drawArea::colorOnArea(Window& window, const CuboidSet& area, const SDL_Colo
 void drawArea::colorOnCuboid(Window& window, const Cuboid cuboid, const SDL_Color color)
 {
 	const auto& scale = displayData::defaultScale;
-	int x = cuboid.m_low.x().get() * scale;
-	int y = window.invertY(cuboid.m_high.y()).get() * scale;
+	int x = cuboid.m_low.x.get() * scale;
+	int y = window.invertY(cuboid.m_high.y).get() * scale;
 	int w = cuboid.sizeX().get() * scale;
 	int h = cuboid.sizeY().get() * scale;
 	SDL_Rect rect{x, y, w, h};
@@ -375,8 +375,8 @@ void drawArea::colorOutlineArea(Window& window, const CuboidSet& area, const SDL
 void drawArea::colorOutlineCuboid(Window& window, const Cuboid cuboid, const SDL_Color color, const int thickness)
 {
 	const auto& scale = displayData::defaultScale;
-	int x = cuboid.m_low.x().get() * scale;
-	int y = window.invertY(cuboid.m_high.y()).get() * scale;
+	int x = cuboid.m_low.x.get() * scale;
+	int y = window.invertY(cuboid.m_high.y).get() * scale;
 	int w = cuboid.sizeX().get() * scale;
 	int h = cuboid.sizeY().get() * scale;
 	for(int i = 0; i < thickness; i++)
@@ -516,7 +516,7 @@ void drawArea::textAtCoordinates(Window& window, const int startX, const int sta
 void drawArea::textAtPoint(Window& window, const Point3D point, const std::string& text, const SDL_Color color, const int size)
 {
 	const auto& scale = displayData::defaultScale;
-	textAtCoordinates(window, point.x().get() * scale, window.invertY(point.y()).get() * scale, text, color, size);
+	textAtCoordinates(window, point.x.get() * scale, window.invertY(point.y).get() * scale, text, color, size);
 }
 void drawArea::textOnCuboid(Window& window, const Cuboid cuboid, const std::string& text, const SDL_Color color, const int size)
 {
@@ -564,7 +564,7 @@ void drawArea::featureTypeRotated90IfInaccessableNorthAndSouth(Window& window, c
 			for(const Cuboid& cuboid : cuboids)
 				for(const Point3D point : cuboid)
 				{
-					if(point.y() == space.m_sizeY - 1 || point.x() == 0 || (!space.solid_isAny(point.north()) || !space.solid_isAny(point.south())))
+					if(point.y == space.m_sizeY - 1 || point.x == 0 || (!space.solid_isAny(point.north()) || !space.solid_isAny(point.south())))
 						sprite.drawTinted(window, point, color);
 					else
 						sprite.drawRotated90CWAndTinted(window, point, color);
@@ -637,7 +637,7 @@ void drawArea::selectedBoxes(Window& window)
 		case(SelectMode::Space):
 		{
 			for(const Cuboid& cuboid : window.m_areaOverlay.m_selectedArea)
-				if(cuboid.m_high.z() >= window.m_pov->z && cuboid.m_low.z() <= window.m_pov->z)
+				if(cuboid.m_high.z >= window.m_pov->z && cuboid.m_low.z <= window.m_pov->z)
 					colorOnCuboid(window, cuboid, displayData::selectColorOverlay);
 			break;
 		}
@@ -695,8 +695,8 @@ void drawArea::inaccessableSymbol(Window& window, const Point3D point)
 void drawArea::progressBarOnBlock(Window& window, const Point3D point, const Percent progress)
 {
 	const auto& scale = displayData::defaultScale;
-	int x = point.x().get() * scale;
-	int y = point.y().get() * scale;
+	int x = point.x.get() * scale;
+	int y = point.y.get() * scale;
 	SDL_Rect background{x, y, scale, displayData::progressBarThickness};
 	window.m_renderBuffer.add(background, displayData::progressBarBackgroundColor);
 	SDL_Rect border{x, y, scale, displayData::progressBarThickness};
@@ -737,7 +737,7 @@ Facing4 drawArea::rampOrStairsFacing(Window& window, const Point3D point)
 		return Facing4::North;
 	Facing4 backup = Facing4::North;
 	const Cuboid boundry = space.boundry();
-	if(point.y() != boundry.m_high.y() && canConnectToAbove(point.north()))
+	if(point.y != boundry.m_high.y && canConnectToAbove(point.north()))
 	{
 		const Point3D south = point.south();
 		if(!space.solid_isAny(south) && space.shape_canStandIn(south) &&
@@ -746,7 +746,7 @@ Facing4 drawArea::rampOrStairsFacing(Window& window, const Point3D point)
 		)
 			return Facing4::North;
 	}
-	if(point.x() != boundry.m_high.x() && canConnectToAbove(point.east()))
+	if(point.x != boundry.m_high.x && canConnectToAbove(point.east()))
 	{
 		const Point3D west = point.west();
 		if(!space.solid_isAny(west) && space.shape_canStandIn(west))
@@ -754,7 +754,7 @@ Facing4 drawArea::rampOrStairsFacing(Window& window, const Point3D point)
 		else
 			backup = Facing4::East;
 	}
-	if(point.y() != 0 && canConnectToAbove(point.south()))
+	if(point.y != 0 && canConnectToAbove(point.south()))
 	{
 		const Point3D north = point.north();
 		if(!space.solid_isAny(north) && space.shape_canStandIn(north) &&
@@ -765,7 +765,7 @@ Facing4 drawArea::rampOrStairsFacing(Window& window, const Point3D point)
 		else
 			backup = Facing4::South;
 	}
-	if(point.x() != 0 && canConnectToAbove(point.west()))
+	if(point.x != 0 && canConnectToAbove(point.west()))
 	{
 		const Point3D east = point.east();
 		if(!space.solid_isAny(east) && space.shape_canStandIn(point))

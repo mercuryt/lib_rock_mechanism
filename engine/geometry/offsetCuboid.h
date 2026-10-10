@@ -21,6 +21,7 @@ struct OffsetCuboid
 	[[nodiscard]] bool empty() const { return m_high.empty(); }
 	[[nodiscard]] int volume() const;
 	[[nodiscard]] bool contains(Offset3D offset) const;
+	[[nodiscard]] bool contains(Point3D offset) const;
 	[[nodiscard]] bool contains(OffsetCuboid other) const;
 	[[nodiscard]] bool intersects(Offset3D offset) const;
 	[[nodiscard]] bool intersects(OffsetCuboid other) const;
@@ -34,7 +35,7 @@ struct OffsetCuboid
 	[[nodiscard]] std::pair<Offset3D, Offset3D> toOffsetPair() const { return {m_high, m_low}; }
 	[[nodiscard]] SmallSet<OffsetCuboid> getChildrenWhenSplitByCuboid(OffsetCuboid cuboid) const;
 	[[nodiscard]] SmallSet<OffsetCuboid> getChildrenWhenSplitBy(OffsetCuboid cuboid) const { return getChildrenWhenSplitByCuboid(cuboid); }
-	[[nodiscard]] SmallSet<OffsetCuboid> getChildrenWhenSplitBy(Point3D point) const { return getChildrenWhenSplitByCuboid({point, point}); }
+	[[nodiscard]] SmallSet<OffsetCuboid> getChildrenWhenSplitBy(Point3D point) const { return getChildrenWhenSplitByCuboid({point.toOffset(), point.toOffset()}); }
 	[[nodiscard]] OffsetCuboid relativeToPoint(Point3D point) const;
 	[[nodiscard]] OffsetCuboid relativeToOffset(Offset3D point) const;
 	[[nodiscard]] OffsetCuboid above() const;
@@ -84,7 +85,7 @@ struct OffsetCuboid
 		[[nodiscard]] ConstIterator operator++(int);
 	};
 	ConstIterator begin() const { return {*this, m_low}; }
-	ConstIterator end() const { auto current = m_low; current.setZ(m_high.z() + 1); return {*this, current}; }
+	ConstIterator end() const { auto current = m_low; current.z = m_high.z + 1; return {*this, current}; }
 	[[nodiscard]] Json toJson() const;
 	void load(const Json& data);
 	[[nodiscard]] GDB_CALLABLE std::string toS() const;

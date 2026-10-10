@@ -1398,7 +1398,7 @@ std::vector<int> RTreeData<T, config_, nullPrimitive>::getUniqueHighZ() const
 {
 	SmallSet<int> output;
 	forEachCuboid([&output](Cuboid cuboid){
-		output.maybeInsert(cuboid.m_high.z().get());
+		output.maybeInsert(cuboid.m_high.z.get());
 	});
 	output.sort();
 	return output.getVector();

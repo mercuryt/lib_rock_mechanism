@@ -256,7 +256,7 @@ void Window::processEvents()
 						pan(displayData::panSpeed / m_pov->zoom, 0);
 						break;
 					case SDLK_PAGEUP:
-						if(m_pov->z != boundry().m_high.z() - 1)
+						if(m_pov->z != boundry().m_high.z - 1)
 							++m_pov->z;
 						break;
 					case SDLK_PAGEDOWN:
@@ -444,9 +444,9 @@ POV Window::makeDefaultPOV() const
 	assert(m_area != nullptr);
 	Point3D surfaceCenter = m_area->getSpace().getCenterAtGroundLevel();
 	return {
-		surfaceCenter.x().get() * displayData::defaultScale,
-		surfaceCenter.y().get() * displayData::defaultScale,
-		surfaceCenter.z(),
+		surfaceCenter.x.get() * displayData::defaultScale,
+		surfaceCenter.y.get() * displayData::defaultScale,
+		surfaceCenter.z,
 		1.f
 	};
 }

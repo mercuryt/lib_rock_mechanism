@@ -57,7 +57,7 @@ void AreaHasTemperature::setAmbient(Area& area, const Temperature newAmbiant)
 		}
 		for(Cuboid& cuboid : toFreeze)
 			if(cuboid.sizeZ() > 2)
-				cuboid.m_low.setZ(std::max(cuboid.m_low.z(), cuboid.m_high.z() - 1));
+				cuboid.m_low.z = std::max(cuboid.m_low.z, cuboid.m_high.z - 1);
 		toFreeze = space.m_exposedToSky.get().queryGetIntersection(toFreeze);
 		if(toFreeze.exists())
 			area.m_hasPhaseChanges.setFreezing(fluidType, toFreeze);

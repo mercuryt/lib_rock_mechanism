@@ -18,9 +18,9 @@ bool Sphere::intersects(const Cuboid cuboid) const
 bool Sphere::doesCuboidIntersectSphere(const Point3D highest, const Point3D lowest, const Sphere& sphere)
 {
 	int radius = sphere.radius.get();
-	const Eigen::Array<int, 1, 3>& high = highest.toOffset().data;
-	const Eigen::Array<int, 1, 3>& low = lowest.toOffset().data;
-	const Eigen::Array<int, 1, 3>& center = sphere.center.toOffset().data;
+	const Eigen::Array<int, 1, 3>& high = highest.toCoordinates().cast<int>();
+	const Eigen::Array<int, 1, 3>& low = lowest.toCoordinates().cast<int>();
+	const Eigen::Array<int, 1, 3>& center = sphere.center.toCoordinates().cast<int>();
 	return !(
 		((high + radius) < center).any() ||
 		((low - radius) > center).any()

@@ -12,7 +12,7 @@ void Space::floating_maybeSink(const CuboidSet& points)
 	{
 		items.setNotFloating(item);
 		const Point3D location = items.getLocation(item);
-		if(location.z() == 0)
+		if(location.z == 0)
 			continue;
 		const Point3D below = location.below();
 		if(
@@ -47,7 +47,7 @@ void Space::floating_maybeFloatUp(const CuboidSet& points)
 			Point3D above = location.above();
 			// TODO: This traverses multiple z levels at once. Make it move one at a time to mirror falling.
 			while(
-				above.z() != m_sizeZ - 1 &&
+				above.z != m_sizeZ - 1 &&
 				fluid_containsVolumeOfEqualOrGreaterDensity(current, floatingIn) == Config::maxPointVolume &&
 				shape_shapeAndMoveTypeCanEnterEverOrCurrentlyWithFacing(above, items.getShape(item), items.getMoveType(item), items.getFacing(item), items.getOccupied(item)) &&
 				shape_canEnterCurrentlyFrom(above, items.getShape(item), above.below(), items.getOccupied(item)) &&

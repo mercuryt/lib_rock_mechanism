@@ -47,27 +47,27 @@ void Sprite::drawArea(Window& window, const SDL_Rect& destination) const
 void Sprite::drawArea(Window& window, const Point3D point) const
 {
 	const auto& scale = displayData::defaultScale;
-	SDL_Rect destination{point.x().get() * scale, window.invertY(point.y()).get() * scale, source.w, source.h};
+	SDL_Rect destination{point.x.get() * scale, window.invertY(point.y).get() * scale, source.w, source.h};
 	drawArea(window, destination);
 }
 void Sprite::drawRotated90CWAndTinted(Window& window, const Point3D point, const SDL_Color color) const
 {
 	const auto& scale = displayData::defaultScale;
-	SDL_Rect destination{point.x().get() * scale, window.invertY(point.y()).get()  * scale, source.w, source.h};
+	SDL_Rect destination{point.x.get() * scale, window.invertY(point.y).get()  * scale, source.w, source.h};
 	assert(initalized());
 	window.m_renderBuffer.addRotated90CW(*this, destination, color);
 }
 void Sprite::drawRotatedAndTinted(Window& window, const Point3D point, const double angle, const SDL_Color color) const
 {
 	const auto& scale = displayData::defaultScale;
-	SDL_Rect destination{point.x().get() * scale, window.invertY(point.y()).get()  * scale, source.w, source.h};
+	SDL_Rect destination{point.x.get() * scale, window.invertY(point.y).get()  * scale, source.w, source.h};
 	assert(initalized());
 	window.m_renderBuffer.addRotated(*this, destination, angle, color);
 }
 void Sprite::drawFacingAndTinted(Window& window, const Point3D point, const Facing4 facing, const SDL_Color color) const
 {
 	const auto& scale = displayData::defaultScale;
-	SDL_Rect destination{point.x().get() * scale, window.invertY(point.y()).get()  * scale, source.w, source.h};
+	SDL_Rect destination{point.x.get() * scale, window.invertY(point.y).get()  * scale, source.w, source.h};
 	assert(initalized());
 	window.m_renderBuffer.addFacing(*this, destination, facing, color);
 }
@@ -79,21 +79,21 @@ void Sprite::drawTinted(Window& window, const SDL_Rect& destination, const SDL_C
 void Sprite::drawTinted(Window& window, const Point3D point, const SDL_Color color) const
 {
 	const auto& scale = displayData::defaultScale;
-	SDL_Rect destination{point.x().get() * scale, window.invertY(point.y()).get()  * scale, source.w, source.h};
+	SDL_Rect destination{point.x.get() * scale, window.invertY(point.y).get()  * scale, source.w, source.h};
 	drawTinted(window, destination, color);
 }
 void Sprite::drawTintedAndRightAligned(Window& window, const Point3D point, const SDL_Color color) const
 {
 	const auto& scale = displayData::defaultScale;
 	int offset = scale - source.w;
-	SDL_Rect destination{(point.x().get() * scale) + offset, window.invertY(point.y()).get()  * scale, source.w, source.h};
+	SDL_Rect destination{(point.x.get() * scale) + offset, window.invertY(point.y).get()  * scale, source.w, source.h};
 	drawTinted(window, destination, color);
 }
 void Sprite::drawTintedAndRightAlignedAndOffsetNorthAndEast(Window& window, const Point3D point, const SDL_Color color, const int offset) const
 {
 	const auto& scale = displayData::defaultScale;
 	int alignmentOffset = scale - source.w;
-	SDL_Rect destination{(point.x().get() * scale) + alignmentOffset + offset, (window.invertY(point.y()).get() * scale) - offset, source.w, source.h};
+	SDL_Rect destination{(point.x.get() * scale) + alignmentOffset + offset, (window.invertY(point.y).get() * scale) - offset, source.w, source.h};
 	drawTinted(window, destination, color);
 }
 void Sprite::drawTintedAndRightAlignedAndOffsetSouthWest(Window& window, const Point3D point, const SDL_Color color, const int offset) const
@@ -101,8 +101,8 @@ void Sprite::drawTintedAndRightAlignedAndOffsetSouthWest(Window& window, const P
 	const auto& scale = displayData::defaultScale;
 	int alignmentOffset = scale - source.w;
 	SDL_Rect destination{
-		(point.x().get() * scale) + alignmentOffset - offset,
-		(window.invertY(point.y()).get() * scale) + offset,
+		(point.x.get() * scale) + alignmentOffset - offset,
+		(window.invertY(point.y).get() * scale) + offset,
 		source.w,
 		source.h
 	};
@@ -119,8 +119,8 @@ void Sprite::drawRepeatedAndTinted(Window& window, const Cuboid cuboid, const SD
 	int h = cuboid.sizeY().get();
 	SDL_Rect destination
 	{
-		cuboid.m_low.x().get() * scale,
-		window.invertY(cuboid.m_high.y()).get() * scale,
+		cuboid.m_low.x.get() * scale,
+		window.invertY(cuboid.m_high.y).get() * scale,
 		w * source.w,
 		h * source.h
 	};
@@ -134,8 +134,8 @@ void Sprite::drawRepeatedAndTintedAndOffsetNorth(Window& window, const Cuboid cu
 	int h = cuboid.sizeY().get();
 	SDL_Rect destination
 	{
-		cuboid.m_low.x().get() * scale,
-		(window.invertY(cuboid.m_high.y()).get() * scale) - offset,
+		cuboid.m_low.x.get() * scale,
+		(window.invertY(cuboid.m_high.y).get() * scale) - offset,
 		w * source.w,
 		h * source.h
 	};
@@ -149,8 +149,8 @@ void Sprite::drawRepeatedAndTintedAndOffsetSouthWest(Window& window, const Cuboi
 	int h = cuboid.sizeY().get();
 	SDL_Rect destination
 	{
-		(cuboid.m_low.x().get() * scale) - offset,
-		(window.invertY(cuboid.m_high.y()).get() * scale) + offset,
+		(cuboid.m_low.x.get() * scale) - offset,
+		(window.invertY(cuboid.m_high.y).get() * scale) + offset,
 		w * source.w,
 		h * source.h
 	};
@@ -164,8 +164,8 @@ void Sprite::drawRepeatedVerticallyAndTintedAndRightAligned(Window& window, cons
 	int offset = scale - source.w;
 	SDL_Rect destination
 	{
-		(cuboid.m_low.x().get() * scale) + offset,
-		window.invertY(cuboid.m_high.y()).get() * scale,
+		(cuboid.m_low.x.get() * scale) + offset,
+		window.invertY(cuboid.m_high.y).get() * scale,
 		source.w,
 		h * source.h
 	};
@@ -179,8 +179,8 @@ void Sprite::drawRepeatedVerticallyAndTintedAndRightAlignedAndOffsetEast(Window&
 	int alignmentOffset = scale - source.w;
 	SDL_Rect destination
 	{
-		(cuboid.m_low.x().get() * scale) + offset + alignmentOffset,
-		window.invertY(cuboid.m_high.y()).get() * scale,
+		(cuboid.m_low.x.get() * scale) + offset + alignmentOffset,
+		window.invertY(cuboid.m_high.y).get() * scale,
 		source.w,
 		h * source.h
 	};
@@ -194,8 +194,8 @@ void Sprite::drawRepeatedVerticallyAndTintedAndRightAlignedAndOffsetSouthWest(Wi
 	int alignmentOffset = scale - source.w;
 	SDL_Rect destination
 	{
-		(cuboid.m_low.x().get() * scale) + alignmentOffset - offset,
-		window.invertY(cuboid.m_high.y()).get() * scale + offset,
+		(cuboid.m_low.x.get() * scale) + alignmentOffset - offset,
+		window.invertY(cuboid.m_high.y).get() * scale + offset,
 		source.w,
 		h * source.h
 	};
@@ -210,8 +210,8 @@ void Sprite::drawScaledAndTinted(Window& window, const Cuboid cuboid, const SDL_
 {
 	SDL_Rect destination
 	{
-		cuboid.m_low.x().get() * displayData::defaultScale,
-		window.invertY(cuboid.m_high.y()).get() * displayData::defaultScale,
+		cuboid.m_low.x.get() * displayData::defaultScale,
+		window.invertY(cuboid.m_high.y).get() * displayData::defaultScale,
 		cuboid.sizeX().get() * displayData::defaultScale,
 		cuboid.sizeY().get() * displayData::defaultScale
 	};
@@ -262,7 +262,7 @@ void Sprite::drawScaledAndTinted(Window& window, const Point3D point, const floa
 	const auto& baseScale = displayData::defaultScale;
 	int w = (float)baseScale * scale;
 	int h = w;
-	SDL_Rect destination{point.x().get() * baseScale, window.invertY(point.y()).get()  * baseScale, w, h};
+	SDL_Rect destination{point.x.get() * baseScale, window.invertY(point.y).get()  * baseScale, w, h};
 	destination.x = destination.x + (scale / 2) - (destination.w / 2);
 	destination.y = destination.y + (scale / 2) - (destination.h / 2);
 	drawTinted(window, destination, color);
@@ -272,7 +272,7 @@ void Sprite::drawScaledAndOffsetSouthWest(Window& window, const Point3D point, f
 	const auto& baseScale = displayData::defaultScale;
 	int w = (float)baseScale * scale;
 	int h = w;
-	SDL_Rect destination{point.x().get() * baseScale, window.invertY(point.y()).get()  * baseScale, w, h};
+	SDL_Rect destination{point.x.get() * baseScale, window.invertY(point.y).get()  * baseScale, w, h};
 	destination.x = destination.x + (scale / 2) - (destination.w / 2) - offset;
 	destination.y = destination.y + (scale / 2) - (destination.h / 2) + offset;
 	drawArea(window, destination);

@@ -748,7 +748,7 @@ TEST_CASE("fluidsLarger")
 		CHECK(space.fluid_volumeOfTypeContains(point, water) == 11);
 		CHECK(space.fluid_volumeOfTypeContains(point2, water) == 0);
 		for(const Point3D& adjacent : space.getAdjacentWithEdgeAndCornerAdjacent(point))
-			if(adjacent.z() == 1)
+			if(adjacent.z == 1)
 				CHECK(space.fluid_volumeOfTypeContains(adjacent, water) == 11);
 		CHECK(!fluidGroup->m_stable);
 		//Step 2.

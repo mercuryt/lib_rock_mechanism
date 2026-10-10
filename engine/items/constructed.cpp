@@ -138,7 +138,7 @@ void ConstructedShape::setLocationAndFacingStatic(Area& area, const Facing4 curr
 	[[maybe_unused]] OffsetCuboid boundry = space.offsetBoundry();
 	for(const auto& [offsetCuboid, materialType] : m_solid)
 	{
-		const OffsetCuboid relativeOffsetCuboid = offsetCuboid.relativeToOffset(newLocation);
+		const OffsetCuboid relativeOffsetCuboid = offsetCuboid.relativeToOffset(newLocation.toOffset());
 		assert(boundry.contains(relativeOffsetCuboid));
 		const Cuboid cuboid = Cuboid::create(relativeOffsetCuboid);
 		assert(space.shape_anythingCanEnterEver(cuboid));
@@ -148,7 +148,7 @@ void ConstructedShape::setLocationAndFacingStatic(Area& area, const Facing4 curr
 	}
 	for(auto& [offsetCuboid, feature] : m_features)
 	{
-		const OffsetCuboid relativeOffsetCuboid = offsetCuboid.relativeToOffset(newLocation);
+		const OffsetCuboid relativeOffsetCuboid = offsetCuboid.relativeToOffset(newLocation.toOffset());
 		assert(boundry.contains(relativeOffsetCuboid));
 		const Cuboid cuboid = Cuboid::create(relativeOffsetCuboid);
 		// Not bothering with move here because this method shouldn't be very hot.
@@ -183,18 +183,18 @@ std::pair<ConstructedShape, Point3D> ConstructedShape::makeForKeelPoint(Area& ar
 		sum += cuboid.getCenter().toOffset();
 	Point3D center = keelCuboids.center();
 	Distance lowestZ = keelCuboids.lowestZ();
-	center.setZ(lowestZ);
+	center.z = lowestZ;
 	output.addCuboidSet(area, center, facing, keelCuboids);
 	auto occupiedCondition = [&](const Cuboid cuboid) -> CuboidSet
 	{
 		CuboidSet conditionOutput;
 		for(const Cuboid solidCuboid : space.solid_queryCuboids(cuboid))
 			// Only keel space are allowed on same level as center.
-			if(solidCuboid.m_low.z() > 0)
+			if(solidCuboid.m_low.z > 0)
 				conditionOutput.maybeAdd(solidCuboid);
 		for(const auto& [featureCuboid, feature] : space.pointFeature_getAllWithCuboids(cuboid))
 			//TODO: handle floors, floor grates, and hatches not connecting to the level below: slice off lower part of cuboid.
-			if(featureCuboid.m_low.z() > 0 || feature.pointFeatureType == PointFeatureTypeId::Keel)
+			if(featureCuboid.m_low.z > 0 || feature.pointFeatureType == PointFeatureTypeId::Keel)
 				conditionOutput.maybeAdd(featureCuboid);
 		return conditionOutput;
 	};

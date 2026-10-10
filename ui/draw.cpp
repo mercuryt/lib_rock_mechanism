@@ -217,7 +217,7 @@ void Draw::view()
 		for(const ActorIndex& actor: m_window.m_selectedActors)
 			for(const Cuboid& cuboid : actors.getOccupied(actor))
 				for(const Point3D& point : cuboid)
-					if(point.z() == m_window.m_z)
+					if(point.z == m_window.m_z)
 						selected(point);
 	}
 	else if(!m_window.m_selectedItems.empty())
@@ -225,14 +225,14 @@ void Draw::view()
 		for(const ItemIndex& item: m_window.m_selectedItems)
 			for(const Cuboid& cuboid : items.getOccupied(item))
 				for(const Point3D& point : cuboid)
-					if(point.z() == m_window.m_z)
+					if(point.z == m_window.m_z)
 						selected(point);
 	}
 	else if(!m_window.m_selectedPlants.empty())
 		for(const PlantIndex& plant: m_window.m_selectedPlants)
 			for(const Cuboid& cuboid : plants.getOccupied(plant))
 				for(const Point3D& point : cuboid)
-					if(point.z() == m_window.m_z)
+					if(point.z == m_window.m_z)
 						selected(point);
 	// Selection Box.
 	// TODO: Show which space would be added / removed.
@@ -311,7 +311,7 @@ void Draw::blockWallCorner(const Point3D& point, const bool& constructed, const 
 	auto sprite = sf::Sprite(texture);
 	float xOffset = nextZLevelDown ? 0.5 : 0.4;
 	float yOffset = nextZLevelDown ? 0.8 : 0.7;
-	sprite.setPosition(((float)point.x().get() - xOffset) * (float)displayData::defaultScale, ((float)m_window.invertY(point.y().get()) + yOffset) * (float)displayData::defaultScale);
+	sprite.setPosition(((float)point.x.get() - xOffset) * (float)displayData::defaultScale, ((float)m_window.invertY(point.y.get()) + yOffset) * (float)displayData::defaultScale);
 	sprite.setColor(color);
 	m_window.getRenderWindow().draw(sprite);
 }
@@ -320,13 +320,13 @@ void Draw::blockWalls(const Cuboid& cuboid, const MaterialTypeId& materialType, 
 	const sf::Color color = displayData::materialColors[materialType];
 	if(m_window.m_z != 0 || !nextZLevelDown)
 	{
-		Point3D southWest{cuboid.m_low.x(), cuboid.m_low.y(), m_window.m_z};
+		Point3D southWest{cuboid.m_low.x, cuboid.m_low.y, m_window.m_z};
 		if(nextZLevelDown)
 			southWest = southWest.below();
 		if(doDrawCorner(southWest))
 			blockWallCorner(southWest, constructed, nextZLevelDown);
 	}
-	if(cuboid.m_low.y() != 0)
+	if(cuboid.m_low.y != 0)
 	{
 		static const sf::Texture constructedWallTextureSouth = sprites::textures["blockWall"].first;
 		static const sf::Texture roughWallTextureSouth = sprites::textures["roughWall"].first;
@@ -334,7 +334,7 @@ void Draw::blockWalls(const Cuboid& cuboid, const MaterialTypeId& materialType, 
 		CuboidSet south = getWallsToDrawSouth(cuboid);
 		blockWallsSouth(south, color, textureSouth, nextZLevelDown);
 	}
-	if(cuboid.m_low.x() != 0)
+	if(cuboid.m_low.x != 0)
 	{
 		static const sf::Texture constructedWallTextureWest = sprites::makeRotatedTexture("blockWall", 90);
 		static const sf::Texture roughWallTextureWest = sprites::makeRotatedTexture("roughWall", 90);
@@ -350,8 +350,8 @@ void Draw::blockWallsSouth(const CuboidSet& cuboids, const sf::Color& color, con
 	for(const Cuboid& cuboid : cuboids)
 	{
 		sf::Sprite sprite(texture);
-		const float x = cuboid.m_low.x().get() * displayData::defaultScale;
-		const float y = ((float)m_window.invertY(cuboid.m_high.y().get()) - yOffset) * displayData::defaultScale;
+		const float x = cuboid.m_low.x.get() * displayData::defaultScale;
+		const float y = ((float)m_window.invertY(cuboid.m_high.y.get()) - yOffset) * displayData::defaultScale;
 		sprite.setPosition(x, y);
 		sf::IntRect rect{0, 0, cuboid.sizeX().get() * displayData::defaultScale, height};
 		sprite.setTextureRect(rect);
@@ -366,8 +366,8 @@ void Draw::blockWallsWest(const CuboidSet& cuboids, const sf::Color& color, cons
 	for(const Cuboid& cuboid : cuboids)
 	{
 		sf::Sprite sprite(texture);
-		const float x = (((float)cuboid.m_low.x().get() + xOffset) * (float)displayData::defaultScale);
-		const float y = m_window.invertY(cuboid.m_high.y().get()) * displayData::defaultScale;
+		const float x = (((float)cuboid.m_low.x.get() + xOffset) * (float)displayData::defaultScale);
+		const float y = m_window.invertY(cuboid.m_high.y.get()) * displayData::defaultScale;
 		// TODO: 0.22 is added here because the rotated block wall images are centered rather then aligned to the right.
 		sprite.setPosition(x, y);
 		sf::IntRect rect{0, 0, width, cuboid.sizeY().get() * displayData::defaultScale};
@@ -386,25 +386,25 @@ void Draw::invalidOnBlock(const Point3D& point)
 }
 void Draw::colorOnCuboid(const Cuboid& cuboid, const sf::Color& color)
 {
-	assert(cuboid.m_high.z() >= m_window.m_z);
-	assert(cuboid.m_low.z() <= m_window.m_z);
+	assert(cuboid.m_high.z >= m_window.m_z);
+	assert(cuboid.m_low.z <= m_window.m_z);
 	sf::RectangleShape toDraw(sf::Vector2f(displayData::defaultScale * cuboid.sizeX().get(), displayData::defaultScale * (float)cuboid.sizeY().get()));
 	toDraw.setFillColor(color);
 	// Swap low y and high y to invert draw direction.
-	toDraw.setPosition((float)cuboid.m_low.x().get() * displayData::defaultScale, (float)m_window.invertY(cuboid.m_high.y().get()) * displayData::defaultScale);
+	toDraw.setPosition((float)cuboid.m_low.x.get() * displayData::defaultScale, (float)m_window.invertY(cuboid.m_high.y.get()) * displayData::defaultScale);
 	m_window.getRenderWindow().draw(toDraw);
 }
 void Draw::colorOnCuboids(const std::vector<Cuboid>& cuboids, const sf::Color& color)
 {
 	for(const Cuboid& cuboid : cuboids)
-		if(cuboid.m_high.z() >= m_window.m_z && cuboid.m_low.z() <= m_window.m_z)
+		if(cuboid.m_high.z >= m_window.m_z && cuboid.m_low.z <= m_window.m_z)
 			colorOnCuboid(cuboid, color);
 }
 void Draw::colorOnBlock(const Point3D& point, const sf::Color& color)
 {
 	sf::RectangleShape square(sf::Vector2f(displayData::defaultScale, displayData::defaultScale));
 	square.setFillColor(color);
-	square.setPosition((float)point.x().get() * displayData::defaultScale, ((float)m_window.invertY(point.y().get()) * displayData::defaultScale));
+	square.setPosition((float)point.x.get() * displayData::defaultScale, ((float)m_window.invertY(point.y.get()) * displayData::defaultScale));
 	m_window.getRenderWindow().draw(square);
 }
 void Draw::maybeDesignated(const Point3D& point)
@@ -439,7 +439,7 @@ void Draw::spriteOnBlockWithScaleCentered(const Point3D& point, sf::Sprite& spri
 	float windowScale = displayData::defaultScale;
 	scale = scale * (windowScale / (float)displayData::defaultScale);
 	sprite.setScale(scale, scale);
-	sprite.setPosition(((float)point.x().get() + 0.5f) * windowScale, ((float)m_window.invertY(point.y().get()) + 0.5f) * windowScale);
+	sprite.setPosition(((float)point.x.get() + 0.5f) * windowScale, ((float)m_window.invertY(point.y.get()) + 0.5f) * windowScale);
 	if(color)
 		sprite.setColor(*color);
 	m_window.getRenderWindow().draw(sprite);
@@ -449,7 +449,7 @@ void Draw::spriteOnBlockWithScale(const Point3D& point, sf::Sprite& sprite, floa
 	float windowScale = displayData::defaultScale;
 	scale = scale * (windowScale / (float)displayData::defaultScale);
 	sprite.setScale(scale, scale);
-	sprite.setPosition((float)point.x().get() * windowScale, (float)m_window.invertY(point.y().get()) * windowScale);
+	sprite.setPosition((float)point.x.get() * windowScale, (float)m_window.invertY(point.y.get()) * windowScale);
 	if(color)
 		sprite.setColor(*color);
 	m_window.getRenderWindow().draw(sprite);
@@ -469,8 +469,8 @@ void Draw::spriteFillWithScale(sf::Sprite& sprite, const Cuboid& cuboid, float s
 	const int worldWidthPx  = (int)(cuboid.sizeX().get()  * windowScale * scale);
 	const int worldHeightPx = (int)(cuboid.sizeY().get() * windowScale * scale);
 	assert(worldWidthPx > 0 && worldHeightPx > 0);
-	const float x = cuboid.m_low.x().get() * windowScale;
-	const float y = m_window.invertY(cuboid.m_high.y().get()) * windowScale;
+	const float x = cuboid.m_low.x.get() * windowScale;
+	const float y = m_window.invertY(cuboid.m_high.y.get()) * windowScale;
 	assert(x >= 0 && y >= 0);
 	sprite.setPosition(x, y);
 	sprite.setTextureRect({0, 0, std::max(1, worldWidthPx), std::max(1, worldHeightPx)});
@@ -496,8 +496,8 @@ void Draw::spriteFillCenteredWithScale(sf::Sprite& sprite, const Cuboid& cuboid,
 	const int worldWidthPx  = (int)(cuboid.sizeX().get()  * windowScale * scale);
 	const int worldHeightPx = (int)(cuboid.sizeY().get() * windowScale * scale);
 	assert(worldWidthPx > 0 && worldHeightPx > 0);
-	const float x = (cuboid.m_low.x().get() * windowScale) + worldWidthPx / 2;
-	const float y = (m_window.invertY(cuboid.m_high.y().get()) * windowScale) + worldHeightPx / 2;
+	const float x = (cuboid.m_low.x.get() * windowScale) + worldWidthPx / 2;
+	const float y = (m_window.invertY(cuboid.m_high.y.get()) * windowScale) + worldHeightPx / 2;
 	assert(x >= 0 && y >= 0);
 	sprite.setPosition(x, y);
 	sprite.setTextureRect({0, 0, std::max(1, worldWidthPx), std::max(1, worldHeightPx)});
@@ -517,12 +517,12 @@ void Draw::spriteAtWithScale(sf::Sprite& sprite, sf::Vector2f position, float sc
 }
 void Draw::spriteOnBlock(const Point3D& point, sf::Sprite& sprite, const sf::Color* color)
 {
-	sf::Vector2f position{(float)(point.x().get()* displayData::defaultScale), (float)(m_window.invertY(point.y().get()) * displayData::defaultScale)};
+	sf::Vector2f position{(float)(point.x.get()* displayData::defaultScale), (float)(m_window.invertY(point.y.get()) * displayData::defaultScale)};
 	spriteAt(sprite, position, color);
 }
 void Draw::spriteOnBlockCentered(const Point3D& point, sf::Sprite& sprite, const sf::Color* color)
 {
-	sf::Vector2f position{(((float)point.x().get() + 0.5f) * (float)displayData::defaultScale), (((float)m_window.invertY(point.y().get()) + 0.5f) * (float)displayData::defaultScale)};
+	sf::Vector2f position{(((float)point.x.get() + 0.5f) * (float)displayData::defaultScale), (((float)m_window.invertY(point.y.get()) + 0.5f) * (float)displayData::defaultScale)};
 	spriteAt(sprite, position, color);
 }
 void Draw::imageOnBlock(const Point3D& point, std::string name, const sf::Color* color)
@@ -553,12 +553,12 @@ void Draw::progressBarOnBlock(const Point3D& point, Percent progress)
 {
 	sf::RectangleShape outline(sf::Vector2f(displayData::defaultScale, (2 + displayData::progressBarThickness)));
 	outline.setFillColor(displayData::progressBarOutlineColor);
-	outline.setPosition((float)point.x().get() * displayData::defaultScale, (float)m_window.invertY(point.y().get()) * displayData::defaultScale);
+	outline.setPosition((float)point.x.get() * displayData::defaultScale, (float)m_window.invertY(point.y.get()) * displayData::defaultScale);
 	m_window.getRenderWindow().draw(outline);
 	float progressWidth = util::scaleByPercent(displayData::defaultScale, progress) - 2.f;
 	sf::RectangleShape rectangle(sf::Vector2f(progressWidth, displayData::progressBarThickness));
 	rectangle.setFillColor(displayData::progressBarColor);
-	rectangle.setPosition(((float)point.x().get() * displayData::defaultScale), ((float)m_window.invertY(point.y().get()) * displayData::defaultScale));
+	rectangle.setPosition(((float)point.x.get() * displayData::defaultScale), ((float)m_window.invertY(point.y.get()) * displayData::defaultScale));
 	m_window.getRenderWindow().draw(rectangle);
 }
 void Draw::selected(const Point3D& point) { outlineOnBlock(point, displayData::selectColor); }
@@ -568,14 +568,14 @@ void Draw::outlineOnBlock(const Point3D& point, const sf::Color color, float thi
 	square.setFillColor(sf::Color::Transparent);
 	square.setOutlineColor(color);
 	square.setOutlineThickness(thickness);
-	square.setPosition(((float)point.x().get() * displayData::defaultScale) + thickness, ((float)m_window.invertY(point.y().get()) * displayData::defaultScale) + thickness);
+	square.setPosition(((float)point.x.get() * displayData::defaultScale) + thickness, ((float)m_window.invertY(point.y.get()) * displayData::defaultScale) + thickness);
 	m_window.getRenderWindow().draw(square);
 }
 void Draw::stringOnBlock(const Point3D& point, std::string string, const sf::Color color, float offsetX, float offsetY )
 {
 	return stringAtPosition(string, {
-		((float)point.x().get() + offsetX) * displayData::defaultScale,
-		((float)m_window.invertY(point.y().get()) + offsetY) * displayData::defaultScale
+		((float)point.x.get() + offsetX) * displayData::defaultScale,
+		((float)m_window.invertY(point.y.get()) + offsetY) * displayData::defaultScale
 	}, color);
 
 }
@@ -616,9 +616,9 @@ void Draw::nonGroundCoverPlant(const PlantIndex& plant, const PlantSpeciesDispla
 				}
 				else
 				{
-					if(point.x() == location.x() && point.y() == location.y())
+					if(point.x == location.x && point.y == location.y)
 					{
-						if(point.z() == space.m_sizeZ)
+						if(point.z == space.m_sizeZ)
 						{
 							static sf::Sprite treeTop = getCenteredSprite(display.image);
 							spriteOnBlockCentered(point, treeTop);
@@ -760,7 +760,7 @@ void Draw::multiTileActor(const ActorIndex& actor)
 	if(Shape::getDisplayScale(actors.getShape(actor)) == 1)
 	{
 		const Point3D& actorLocation = actors.getLocation(actor);
-		const Point3D location = Point3D(actorLocation.x(), actorLocation.y(), m_window.m_z);
+		const Point3D location = Point3D(actorLocation.x, actorLocation.y, m_window.m_z);
 		spriteOnBlock(location, sprite, &display.color);
 		multiTileBorder(occupiedBlocks, displayData::actorOutlineColor, 1);
 	}
@@ -770,13 +770,13 @@ void Draw::multiTileActor(const ActorIndex& actor)
 		for(const Cuboid& cuboid : occupiedBlocks)
 			for(const Point3D& point : cuboid)
 			{
-				if(point.z() == m_window.m_z)
+				if(point.z == m_window.m_z)
 				{
 					if(topLeft.empty())
 						topLeft = point;
 					else
 					{
-						if(point.x() < topLeft.x() || point.y() < topLeft.y())
+						if(point.x < topLeft.x || point.y < topLeft.y)
 							topLeft = point;
 					}
 				}
@@ -789,7 +789,7 @@ void Draw::multiTileBorder(const CuboidSet& blocksOccpuied, sf::Color color, flo
 	for(const Cuboid& cuboid : blocksOccpuied)
 		for(const Point3D& point : cuboid)
 		{
-			for(const Point3D& adjacent : point.getAllAdjacentIncludingOutOfBounds().sliceAtZ(point.z()))
+			for(const Point3D& adjacent : point.getAllAdjacentIncludingOutOfBounds().sliceAtZ(point.z))
 				if(!blocksOccpuied.contains(adjacent))
 				{
 					Facing4 facing = point.getFacingTwords(adjacent);
@@ -806,29 +806,29 @@ void Draw::borderSegmentOnBlock(const Point3D& point, const Facing4& facing, sf:
 		case 0:
 			// do nothing
 			square.setPosition(
-				(float)point.x().get() * displayData::defaultScale,
-				(float)m_window.invertY(point.y().get()) * displayData::defaultScale
+				(float)point.x.get() * displayData::defaultScale,
+				(float)m_window.invertY(point.y.get()) * displayData::defaultScale
 			);
 			break;
 		case 1:
 			square.setRotation(90);
 			square.setPosition(
-				(((float)point.x().get() + 1.f) * displayData::defaultScale) - thickness,
-				(float)m_window.invertY(point.y().get() * displayData::defaultScale)
+				(((float)point.x.get() + 1.f) * displayData::defaultScale) - thickness,
+				(float)m_window.invertY(point.y.get() * displayData::defaultScale)
 			);
 		break;
 		case 2:
 			square.setPosition(
-				(float)point.x().get() * displayData::defaultScale,
-				(((float)m_window.invertY(point.y().get()) + 1) * displayData::defaultScale) - thickness
+				(float)point.x.get() * displayData::defaultScale,
+				(((float)m_window.invertY(point.y.get()) + 1) * displayData::defaultScale) - thickness
 			);
 			break;
 
 		case 3:
 			square.setRotation(90);
 			square.setPosition(
-				(float)point.x().get() * displayData::defaultScale,
-				(float)m_window.invertY(point.y().get()) * displayData::defaultScale
+				(float)point.x.get() * displayData::defaultScale,
+				(float)m_window.invertY(point.y.get()) * displayData::defaultScale
 			);
 			break;
 	}
@@ -846,7 +846,7 @@ Facing4 Draw::rampOrStairsFacing(const Point3D& point) const
 		return Facing4::North;
 	Facing4 backup = Facing4::North;
 	const Cuboid boundry = space.boundry();
-	if(point.y() != boundry.m_high.y() && canConnectToAbove(point.north()))
+	if(point.y != boundry.m_high.y && canConnectToAbove(point.north()))
 	{
 		const Point3D& south = point.south();
 		if(!space.solid_isAny(south) && space.shape_canStandIn(south) &&
@@ -855,7 +855,7 @@ Facing4 Draw::rampOrStairsFacing(const Point3D& point) const
 		)
 			return Facing4::North;
 	}
-	if(point.x() != boundry.m_high.x() && canConnectToAbove(point.east()))
+	if(point.x != boundry.m_high.x && canConnectToAbove(point.east()))
 	{
 		const Point3D& west = point.west();
 		if(!space.solid_isAny(west) && space.shape_canStandIn(west))
@@ -863,7 +863,7 @@ Facing4 Draw::rampOrStairsFacing(const Point3D& point) const
 		else
 			backup = Facing4::East;
 	}
-	if(point.y() != 0 && canConnectToAbove(point.south()))
+	if(point.y != 0 && canConnectToAbove(point.south()))
 	{
 		const Point3D north = point.north();
 		if(!space.solid_isAny(north) && space.shape_canStandIn(north) &&
@@ -874,7 +874,7 @@ Facing4 Draw::rampOrStairsFacing(const Point3D& point) const
 		else
 			backup = Facing4::South;
 	}
-	if(point.x() != 0 && canConnectToAbove(point.west()))
+	if(point.x != 0 && canConnectToAbove(point.west()))
 	{
 		const Point3D& east = point.east();
 		if(!space.solid_isAny(east) && space.shape_canStandIn(point))
@@ -886,11 +886,11 @@ Facing4 Draw::rampOrStairsFacing(const Point3D& point) const
 }
 sf::Vector2f Draw::blockToPosition(const Point3D& point) const
 {
-	return {((float)point.x().get() * displayData::defaultScale), ((float)m_window.invertY(point.y().get()) * displayData::defaultScale)};
+	return {((float)point.x.get() * displayData::defaultScale), ((float)m_window.invertY(point.y.get()) * displayData::defaultScale)};
 }
 sf::Vector2f Draw::blockToPositionCentered(const Point3D& point) const
 {
-	return {((float)point.x().get() + 0.5f) * displayData::defaultScale, ((float)m_window.invertY(point.y().get()) + 0.5f) * displayData::defaultScale};
+	return {((float)point.x.get() + 0.5f) * displayData::defaultScale, ((float)m_window.invertY(point.y.get()) + 0.5f) * displayData::defaultScale};
 }
 void Draw::accessableSymbol(const Point3D& point)
 {
@@ -931,7 +931,7 @@ void Draw::featureTypeRotated90IfInaccessableNorthAndSouth(const PointFeatureTyp
 			for(const Cuboid& cuboid : cuboids)
 				for(const Point3D& point : cuboid)
 				{
-					if(point.y() == space.m_sizeY - 1 || point.x() == 0 || (!space.solid_isAny(point.north()) || !space.solid_isAny(point.south())))
+					if(point.y == space.m_sizeY - 1 || point.x == 0 || (!space.solid_isAny(point.north()) || !space.solid_isAny(point.south())))
 						sprite.setRotation(0);
 					else
 						sprite.setRotation(90);
@@ -954,7 +954,7 @@ void Draw::rampOrStairsTopOnly(const Cuboid& cuboid, sf::Sprite& sprite, const s
 CuboidSet Draw::getWallsToDrawSouth(const Cuboid& cuboid)
 {
 	Space& space = m_window.getArea()->getSpace();
-	assert(cuboid.m_high.y() != 0);
+	assert(cuboid.m_high.y != 0);
 	Cuboid face = cuboid.getFaceSouth();
 	face.shift(Offset3D(0, -1 ,0), {1});
 	CuboidSet output = CuboidSet::create(face);
@@ -964,7 +964,7 @@ CuboidSet Draw::getWallsToDrawSouth(const Cuboid& cuboid)
 CuboidSet Draw::getWallsToDrawWest(const Cuboid& cuboid)
 {
 	Space& space = m_window.getArea()->getSpace();
-	assert(cuboid.m_high.x() != 0);
+	assert(cuboid.m_high.x != 0);
 	Cuboid face = cuboid.getFaceWest();
 	face.shift(Offset3D(-1, 0 ,0), {1});
 	CuboidSet output = CuboidSet::create(face);
@@ -976,6 +976,6 @@ bool Draw::doDrawCorner(const Point3D& point) const
 	Space& space = m_window.m_area->getSpace();
 	assert(space.solid_isAny(point));
 	return
-		point.x() != 0 && !space.solid_isAny(point.west()) &&
-		point.y() != 0 && !space.solid_isAny(point.south());
+		point.x != 0 && !space.solid_isAny(point.west()) &&
+		point.y != 0 && !space.solid_isAny(point.south());
 }

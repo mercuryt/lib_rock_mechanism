@@ -18,19 +18,7 @@ struct ParamaterizedLine
 	Point3D begin;
 	Point3D end;
 
-	ParamaterizedLine(const Point3D b, const Point3D e) :
-		begin(b),
-		end(e)
-	{
-
-		assert(begin.exists());
-		assert(end.exists());
-		const Offset3D difference = end.toOffset() - begin.toOffset();
-		const DistanceFractional distance = end.distanceToFractional(begin);
-		slope = difference.data.cast<float>();
-		slope /= distance.get();
-		boundry = {begin.max(end), begin.min(end)};
-	}
-	ParamaterizedLine(const std::pair<Point3D, Point3D>& pair) : ParamaterizedLine(pair.first, pair.second) { }
+	ParamaterizedLine(const Point3D b, const Point3D e);
+	ParamaterizedLine(const std::pair<Point3D, Point3D>& pair);
 	[[nodiscard]] CuboidSet toSet() const;
 };

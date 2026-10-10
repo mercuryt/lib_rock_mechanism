@@ -110,12 +110,12 @@ void FluidGroup::maybeExpand(Area& area)
 	bool drainingFromTrailingLevel = false;
 	if(m_flowingUp)
 	{
-		if(newlyAddedBoundry.m_high.z() == m_lowZ)
+		if(newlyAddedBoundry.m_high.z == m_lowZ)
 			drainingFromTrailingLevel = true;
 	}
 	else
 	{
-		if(newlyAddedBoundry.m_low.z() == m_highZ)
+		if(newlyAddedBoundry.m_low.z == m_highZ)
 			drainingFromTrailingLevel = true;
 	}
 	if(drainingFromTrailingLevel)
@@ -244,15 +244,15 @@ void FluidGroup::maybeSetLowerDensityAdjacentUnstable(Area& area)
 void FluidGroup::updateHighAndLowZ()
 {
 	Cuboid boundry = m_occupied.boundry();
-	m_highZ = boundry.m_high.z();
-	m_lowZ = boundry.m_low.z();
+	m_highZ = boundry.m_high.z;
+	m_lowZ = boundry.m_low.z;
 }
 void FluidGroup::updateHighAndLowZ(const CuboidSet& added)
 {
 	for(Cuboid cuboid : added)
 	{
-		m_highZ = std::max(m_highZ, cuboid.m_high.z());
-		m_lowZ = std::min(m_lowZ, cuboid.m_low.z());
+		m_highZ = std::max(m_highZ, cuboid.m_high.z);
+		m_lowZ = std::min(m_lowZ, cuboid.m_low.z);
 	}
 }
 void FluidGroup::mergeInto(Area& area, FluidGroup& other)
@@ -382,15 +382,15 @@ void FluidGroup::removeFullFrom(CuboidSet& query) const
 		if(!m_flowingUp)
 			for(Cuboid cuboid : m_occupied)
 			{
-				if(cuboid.m_high.z() == m_highZ )
-					cuboid.m_high.setZ(m_highZ - 1);
+				if(cuboid.m_high.z == m_highZ )
+					cuboid.m_high.z = m_highZ - 1;
 				query.maybeRemove(cuboid);
 			}
 		else
 			for(Cuboid cuboid : m_occupied)
 			{
-				if(cuboid.m_low.z() == m_lowZ)
-					cuboid.m_low.setZ(m_lowZ + 1);
+				if(cuboid.m_low.z == m_lowZ)
+					cuboid.m_low.z = m_lowZ + 1;
 				query.maybeRemove(cuboid);
 			}
 	}
@@ -417,12 +417,12 @@ CuboidSet FluidGroup::intersectionWithFull(const CuboidSet& query) const
 		{
 			for(Cuboid cuboid : m_occupied)
 			{
-				if(cuboid.m_high.z() == m_highZ )
+				if(cuboid.m_high.z == m_highZ )
 				{
 					if(cuboid.sizeZ() == 1)
 						continue;
 					else
-						cuboid.m_high.setZ(m_highZ - 1);
+						cuboid.m_high.z = m_highZ - 1;
 				}
 				CuboidSet intersection = query.intersection(cuboid);
 				if(intersection.exists())
@@ -433,12 +433,12 @@ CuboidSet FluidGroup::intersectionWithFull(const CuboidSet& query) const
 		{
 			for(Cuboid cuboid : m_occupied)
 			{
-				if(cuboid.m_low.z() == m_lowZ)
+				if(cuboid.m_low.z == m_lowZ)
 				{
 					if(cuboid.sizeZ() == 1)
 						continue;
 					else
-						cuboid.m_low.setZ(m_lowZ + 1);
+						cuboid.m_low.z = m_lowZ + 1;
 				}
 				CuboidSet intersection = query.intersection(cuboid);
 				if(intersection.exists())

@@ -62,8 +62,8 @@ void Window::setArea(Area& area, GameView* gameView)
 }
 void Window::centerView(const Point3D& point)
 {
-	m_z = point.z();
-	sf::Vector2f globalPosition(point.x().get() * displayData::defaultScale, point.y().get() * displayData::defaultScale);
+	m_z = point.z;
+	sf::Vector2f globalPosition(point.x.get() * displayData::defaultScale, point.y.get() * displayData::defaultScale);
 	sf::Vector2i pixelPosition = m_window.mapCoordsToPixel(globalPosition);
 	m_scaledView.setCenter(pixelPosition.x, pixelPosition.y);
 }
@@ -362,9 +362,9 @@ void Window::startLoop()
 					if(m_area)
 					{
 						m_gameOverlay.m_coordinateUI->setText(
-							std::to_string(m_blockUnderCursor.x().get()) + "," +
-							std::to_string(m_blockUnderCursor.y().get()) + "," +
-							std::to_string(m_blockUnderCursor.z().get())
+							std::to_string(m_blockUnderCursor.x.get()) + "," +
+							std::to_string(m_blockUnderCursor.y.get()) + "," +
+							std::to_string(m_blockUnderCursor.z.get())
 						);
 					}
 					break;

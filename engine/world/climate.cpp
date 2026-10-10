@@ -4,8 +4,8 @@ std::array<Percent, 4> climate::humidityBySeason(const World& world, Point3D poi
 {
 	Percent yearRoundHumidity = world.getHumidity(point);
 	Distance equator = world.m_boundry.sizeY() / 2;
-	bool northernHemisphere = point.y() >= equator;
-	Distance distanceFromEquator{(DistanceWidth)std::abs(point.y().get() - equator.get())};
+	bool northernHemisphere = point.y >= equator;
+	Distance distanceFromEquator{(DistanceWidth)std::abs(point.y.get() - equator.get())};
 	float ratioDistanceFromEquator{(float)distanceFromEquator.get() / (float)equator.get()};
 	std::array<Percent, 4> humidityBySeason;
 	// Equatorial regions have high percepitation year round and two distinct wet seasons in spring and fall.

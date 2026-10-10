@@ -4,12 +4,11 @@
 
 Point3D Plane::intersection(const ParamaterizedLine& line)
 {
-	int dimensionAsInt = (int)m_dimension;
-	int delta = m_location.get() - line.begin.data[dimensionAsInt];
-	int steps = delta / line.slope[dimensionAsInt];
+	int delta = (m_location - line.begin.getDimension(m_dimension)).get();
+	int steps = delta / line.slope[(int)m_dimension];
 	// If delta is negitive then slope should be as well.
 	assert(steps >= 0);
 	Point3D output = line.begin;
-	output.data += (line.slope * steps).cast<DistanceWidth>();
+	output += (line.slope * steps).cast<DistanceWidth>();
 	return output;
 }
