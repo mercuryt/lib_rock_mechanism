@@ -9,7 +9,7 @@
 namespace RTreeHelpers
 {
 	// Lambda query has signature query(Cuboid)->CuboidSet;
-	CuboidSet findCuboidSetWithMaxVolumeAndMaxRangeStartingFromCuboid(const int maxVolume, const int maxRange, const Cuboid start, auto&& query)
+	CuboidSet findCuboidSetWithMaxVolumeAndMaxRangeStartingFromCuboid(const int64_t maxVolume, const int maxRange, const Cuboid start, auto&& query)
 	{
 		Distance range{(DistanceWidth)(maxRange / 2)};
 		auto getCuboidsWithRange = [&](const Distance thisRange) -> CuboidSet {
@@ -21,16 +21,16 @@ namespace RTreeHelpers
 			return output;
 		};
 		CuboidSet output = getCuboidsWithRange(range);
-		int volume = output.volume();
-		int previousVolume = 0;
+		PointVolume volume = output.volume();
+		PointVolume previousVolume{0};
 		while(volume < maxVolume && range < maxRange)
 		{
-			if((float)volume / (float)(maxVolume) < 0.5)
+			if((float)volume.get() / (float)(maxVolume) < 0.5)
 				range = Distance::create((float)range.get() * 1.5f);
 			else
 				++range;
 			CuboidSet next = getCuboidsWithRange(range);
-			int nextVolume = next.volume();
+			PointVolume nextVolume = next.volume();
 			if(nextVolume == maxVolume)
 				return next;
 			if(nextVolume > maxVolume || nextVolume == previousVolume)
@@ -50,12 +50,12 @@ namespace RTreeHelpers
 		}
 		return output;
 	}
-	CuboidSet findCuboidSetWithMaxVolumeAndMaxRangeStartingFromPoint(const int maxVolume, const int maxRange, const Point3D start, auto&& query)
+	CuboidSet findCuboidSetWithMaxVolumeAndMaxRangeStartingFromPoint(int maxVolume, int maxRange, Point3D start, auto&& query)
 	{
 		return findCuboidSetWithMaxVolumeAndMaxRangeStartingFromCuboid(maxVolume, maxRange, Cuboid::create(start, start), std::move(query));
 	}
 	template<typename T>
-	CuboidSet getAdjacentWithConditionRecursive(auto& rtree, const auto start, auto&& condition)
+	CuboidSet getAdjacentWithConditionRecursive(const auto& rtree, auto start, auto&& condition)
 	{
 		Cuboid startCuboid = rtree.queryGetOneCuboidWithCondition(start, condition);
 		CuboidSet output;
@@ -88,7 +88,7 @@ namespace RTreeHelpers
 		return output;
 	}
 	// Assumes that cuboids which satisfy condition do not overlap eachother.
-	CuboidSet deleteAdjacentWithConditionRecursive(auto& rtree, const auto start, auto&& condition)
+	CuboidSet deleteAdjacentWithConditionRecursive(auto& rtree, auto start, auto&& condition)
 	{
 		SmallSet<Cuboid> openList;
 		SmallSet<Cuboid> closedList;
@@ -119,7 +119,7 @@ namespace RTreeHelpers
 	}
 	bool queryAnyNotWithConditionNonOverlaping(const auto& rtree, const auto& shape, auto&& condition)
 	{
-		int volume = shape.volume();
+		PointVolume volume = shape.volume();
 		rtree.queryForEachWithCuboids(shape, [&](const Cuboid cuboid, const auto& value){
 			if(condition(value))
 				volume -= shape.intersection(cuboid).volume();

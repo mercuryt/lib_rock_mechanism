@@ -28,8 +28,8 @@ AreaId World::createArea(Simulation& simulation, Point3D location, bool procedur
 Percent World::getHumidity(Point3D location) const
 {
 	Cuboid range = location.inflated(Config::World::maxHumidityEffectDistance);
-	int volumeContainsFluidSource = m_fluid.queryIntersectionVolume(range) + m_smallRivers.queryIntersectionVolume(range);
-	return Percent::create(volumeContainsFluidSource) * Config::World::humidityPercentPerFluidBlock;
+	PointVolume volumeContainsFluidSource = m_fluid.queryIntersectionVolume(range) + m_smallRivers.queryIntersectionVolume(range);
+	return Percent::create(volumeContainsFluidSource.get()) * Config::World::humidityPercentPerFluidBlock;
 }
 MaterialTypeId World::getBedrockType(Point3D location) const
 {

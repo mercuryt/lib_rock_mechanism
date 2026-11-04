@@ -202,7 +202,7 @@ const MapWithCuboidKeys<std::pair<FluidTypeId, int64_t>> Space::fluid_getWithCub
 	for(const auto& [fluidCuboid, fluidData] : m_fluid.queryGetAllWithCuboids(cuboids))
 	{
 		FluidGroup& group = m_area.m_hasFluidGroups.byId(fluidData.group);
-		int64_t volume = (group.m_volume * fluidCuboid.volume()) / group.m_occupied.volume();
+		int64_t volume = (group.m_volume * fluidCuboid.volume().get()) / group.m_occupied.volume().get();
 		group.m_volume -= volume;
 		group.m_stable = false;
 		output.insert(fluidCuboid, {fluidData.type, volume});
@@ -277,6 +277,6 @@ bool Space::fluid_shapeIsMostlySurroundedByFluidOfTypeAtDistanceAboveLocationWit
 	const CuboidSet toOccupyAdjacentAtZLevel = toOccupyTruncatedAndFlattened.adjacentSlicedAtZ(floatLevel);
 	auto condition = [&](const FluidData& data) { return data.type == fluidType; };
 	const CuboidSet adjacentAtZLevelWithFluidType = m_fluid.queryGetAllCuboidsWithCondition(toOccupyAdjacentAtZLevel, condition).intersection(toOccupyAdjacentAtZLevel);
-	float ratio = (float)toOccupyAdjacentAtZLevel.volume() / (float)adjacentAtZLevelWithFluidType.volume();
+	float ratio = (float)toOccupyAdjacentAtZLevel.volume().get() / (float)adjacentAtZLevelWithFluidType.volume().get();
 	return ratio >= Config::minimumRatioAdjacentSpaceContainingFluidToFloat;
 }

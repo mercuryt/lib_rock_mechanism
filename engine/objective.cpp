@@ -87,6 +87,10 @@ void ObjectiveTypePrioritySet::setObjectiveFor(Area& area, ActorIndex actor)
 			return;
 		}
 	}
+	#ifdef DEBUG
+		if(area.getActors().m_noWander)
+			return;
+	#endif
 	// No assignable tasks, do an idle task.
 	if(!area.getActors().stamina_isFull(actor))
 		area.getActors().objective_addTaskToStart(actor, std::make_unique<RestObjective>(area));

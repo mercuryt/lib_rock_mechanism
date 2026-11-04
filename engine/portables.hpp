@@ -429,13 +429,13 @@ Distance Portables<Derived, Index, ReferenceIndex, isActors>::floatsInAtDepth(In
 	while(fluidDensity < mass / displacement.toVolume())
 	{
 		MapWithOffsetCuboidKeys<CollisionVolume> thisLevel = Shape::getCuboidsWithVolumeByZLevel(shape, output);
-		if(thisLevel.size() < previousLevel.volume() || shapeHeight < output)
+		if(thisLevel.volume() < previousLevel.volume() || shapeHeight < output)
 		{
 			// Hull ends here.
 			return Distance::null();
 		}
 		// Anything directly above a recorded point is assumed to be eiter part of or contained within the hull.
-		displacement += Config::maxPointVolume * nextLevel.volume();
+		displacement += Config::maxPointVolume.get() * nextLevel.volume().get();
 		// Use previous level to ensure we don't record the same point twice.
 		previousLevel.swap(nextLevel);
 		nextLevel.clear();

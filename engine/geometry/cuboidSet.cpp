@@ -44,7 +44,7 @@ CuboidSet CuboidSet::create(const std::vector<Point3D>& points)
 {
 	CuboidSet output;
 	for(const Point3D point : points)
-		output.add(point);
+		output.maybeAdd(point);
 	return output;
 }
 CuboidSet CuboidSet::create(const SmallSet<Cuboid>& cuboids)
@@ -67,15 +67,17 @@ OffsetCuboidSet OffsetCuboidSet::create(Offset3D point)
 }
 void to_json(Json& data, const CuboidSet& cuboidSet)
 {
+	data = Json::array();
 	for(const Cuboid cuboid : cuboidSet.getCuboids())
 		data.push_back({cuboid.m_high, cuboid.m_low});
 }
 void from_json(const Json& data, CuboidSet& cuboidSet)
 {
+	cuboidSet.clear();
 	for(const Json& pair : data)
 	{
 		Cuboid cuboid(pair[0].get<Point3D>(), pair[1].get<Point3D>());
-		cuboidSet.maybeAdd(cuboid);
+		cuboidSet.add(cuboid);
 	}
 }
 void to_json(Json& data, const OffsetCuboidSet& cuboidSet)

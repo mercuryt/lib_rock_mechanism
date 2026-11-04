@@ -227,7 +227,7 @@ bool Space::pointFeature_canEnterFromBelowAll(const Cuboid cuboid) const
 }
 bool Space::pointFeature_canEnterFromBelowAny(const Cuboid cuboid) const
 {
-	int volume = cuboid.volume();
+	PointVolume volume = cuboid.volume();
 	m_features.queryForEachWithCuboids(cuboid, [&volume, cuboid](const Cuboid featureCuboid, const PointFeature feature){
 		if(feature.blocksVerticalTravel())
 			volume -= cuboid.intersection(featureCuboid).volume();

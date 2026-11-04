@@ -1,45 +1,45 @@
 #include "cuboidSetHelper.h"
+#include "cuboidSetAndBoundry.h"
 #include "../random.h"
 std::vector<CuboidSet> cuboidSetHelper::splitIntoTouchingGroups(const CuboidSet& input)
 {
-	std::vector<CuboidSet> output;
-	std::vector<Cuboid> boundry;
+	std::vector<CuboidSetAndBoundry> setsAndBoundries;
 	for(Cuboid inputCuboid : input)
 	{
 		bool added = false;
 		int addedTo{-1};
-		int outputCount = output.size();
+		int outputCount = setsAndBoundries.size();
 		for(int i{0}; i < outputCount; ++i)
 		{
-			if(boundry[i].isTouching(inputCuboid) && output[i].isTouching(inputCuboid))
+			if(setsAndBoundries[i].m_boundry.isTouching(inputCuboid) && setsAndBoundries[i].m_set.isTouching(inputCuboid))
 			{
 				if(!added)
 				{
 					addedTo = i;
 					added = true;
-					output[i].add(inputCuboid);
-					boundry[i].maybeExpand(inputCuboid);
+					setsAndBoundries[i].m_set.add(inputCuboid);
+					setsAndBoundries[i].m_boundry.maybeExpand(inputCuboid);
 				}
 				else
 				{
 					// merge with previously added to set.
-					output[addedTo].add(output[i]);
-					boundry[addedTo].maybeExpand(boundry[i]);
-					// Clear output[i] as signal to erase.
-					output[i].clear();
-					boundry[i].clear();
+					setsAndBoundries[addedTo].m_set.add(setsAndBoundries[i].m_set);
+					setsAndBoundries[addedTo].m_boundry.maybeExpand(setsAndBoundries[i].m_boundry);
+					// Clear m_set as signal to erase.
+					setsAndBoundries[i].m_set.clear();
 				}
 			}
 		}
 		if(!added)
 		{
 			// inputCuboid does not touch any existing group.
-			output.emplace_back(inputCuboid.toSet());
-			boundry.push_back(inputCuboid);
+			setsAndBoundries.emplace_back(inputCuboid.toSet(), inputCuboid);
 		}
-		std::erase_if(output, [](const CuboidSet& cuboids) { return cuboids.empty(); });
+		std::erase_if(setsAndBoundries, [](const auto& pair) { return pair.m_set.empty(); });
 	}
-	return output;
+	return setsAndBoundries |
+		std::views::transform([](const auto& pair){ return pair.m_set; }) |
+		std::ranges::to<std::vector<CuboidSet>>();
 }
 std::vector<int> cuboidSetHelper::makeFlowField(const CuboidSet& input, std::vector<int> start, std::vector<int> end)
 {
@@ -106,8 +106,8 @@ CuboidSet cuboidSetHelper::randomCluster(Random& random, RandomClusterParamaters
 			while(output.contains(cuboid))
 				cuboid.inflate();
 			cuboid = cuboid.intersection(paramaters.area);
-			output.add(cuboid);
-			paramaters.source.add(cuboid);
+			output.maybeAdd(cuboid);
+			paramaters.source.maybeAdd(cuboid);
 		}
 	}
 	return output;

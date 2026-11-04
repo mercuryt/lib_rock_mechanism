@@ -80,7 +80,7 @@ ItemIndex Items::location_setDynamic(const ItemIndex index, const Point3D locati
 		assert(m_occupiedWithVolume[index].empty());
 		assert(m_occupied[index].empty());
 		// Copy only the cuboids into m_occupied.
-		m_occupied[index] = newOccupiedWithVolume.getCuboids();
+		m_occupied[index] = newOccupiedWithVolume.toCuboidSet();
 		m_occupiedWithVolume[index] = std::move(newOccupiedWithVolume);
 	}
 	deckRotationData.reinstanceAtRotatedPosition(m_area, previousLocation, location, previousFacing, facing);

@@ -8,9 +8,9 @@
 #include "../numericTypes/index.h"
 #include "point3D.h"
 class CuboidView;
-class CuboidSurfaceView;
+struct CuboidSurfaceView;
 struct Sphere;
-class Offset3D;
+struct Offset3D;
 struct OffsetCuboid;
 struct CuboidSet;
 struct ParamaterizedLine;
@@ -79,7 +79,6 @@ struct Cuboid
 	}
 	[[nodiscard]] bool canMerge(Cuboid cuboid) const;
 	[[nodiscard]] Cuboid canMergeSteal(Cuboid cuboid) const;
-	// TODO: this should return an OffsetCuboid.
 	[[nodiscard]] Cuboid sum(Cuboid cuboid) const;
 	[[nodiscard]] OffsetCuboid difference(Point3D other) const;
 	[[nodiscard]] Cuboid intersection(Cuboid cuboid) const;
@@ -107,11 +106,11 @@ struct Cuboid
 	[[nodiscard]] bool overlapX(Cuboid other) const;
 	[[nodiscard]] bool overlapY(Cuboid other) const;
 	[[nodiscard]] bool overlapZ(Cuboid other) const;
-	[[nodiscard]] int volume() const;
+	[[nodiscard]] PointVolume volume() const { return {(PointVolumeWidth)sizeX().get() * (PointVolumeWidth)sizeY().get() * (PointVolumeWidth)sizeZ().get()}; }
 	[[nodiscard]] bool empty() const { return m_high.empty(); }
 	[[nodiscard]] bool exists() const { return m_high.exists(); }
-	[[nodiscard]] bool operator==(Cuboid cuboid) const;
-	[[nodiscard]] Point3D getCenter() const;
+	[[nodiscard]] bool operator==(Cuboid cuboid) const { return m_low == cuboid.m_low && m_high == cuboid.m_high; }
+	[[nodiscard]] Point3D getCenter() const { return m_low.midPoint(m_high); }
 	[[nodiscard]] Distance dimensionForFacing(Facing6 facing) const;
 	[[nodiscard]] Facing6 getFacing6TwordsOtherCuboid(Cuboid cuboid) const;
 	[[nodiscard]] Facing4 getFacing4TwordsOtherCuboid(Cuboid cuboid) const;
@@ -182,11 +181,11 @@ struct Cuboid
 	[[nodiscard]] GDB_CALLABLE std::string toS() const;
 	[[nodiscard]] std::strong_ordering operator<=>(Cuboid other) const;
 	static Cuboid null() { return Cuboid(); }
-	static Cuboid create(Offset3D high, Offset3D low) { assert(low.z >= 0); return {Point3D::create(high), Point3D::create(low)}; }
+	static Cuboid create(Offset3D high, Offset3D low) { assert(low.z >= 0); return {Point3D::create(high.max(low)), Point3D::create(low.min(high))}; }
 	static Cuboid create(Point3D high, Point3D low);
 	static Cuboid create(Point3D point) { return create(point, point); }
 	struct Hash{
-		[[nodiscard]] size_t operator()(Cuboid cuboid) { return Point3D::Hash()(cuboid.m_high); }
+		[[nodiscard]] size_t operator()(Cuboid cuboid) const { return (Point3D::Hash()(cuboid.m_high) << 32) + Point3D::Hash()(cuboid.m_low); }
 	};
 	NLOHMANN_DEFINE_TYPE_INTRUSIVE(Cuboid, m_high, m_low);
 };

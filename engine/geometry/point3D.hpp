@@ -2,6 +2,7 @@
 #include "point3D.h"
 #include "offsetCuboid.h"
 #include "cuboidSet.h"
+#include "hilbert.h"
 template<typename DistanceType>
 DistanceType Point3DBase<DistanceType>::getDimension(Dimensions dimension) const
 {
@@ -14,67 +15,9 @@ DistanceType Point3DBase<DistanceType>::getDimension(Dimensions dimension) const
 	}
 }
 template<typename DistanceType>
-int Point3DBase<DistanceType>::hilbertNumber() const
+uint64_t Point3DBase<DistanceType>::hilbertNumber() const
 {
-	int n = hilbertOrder;
-	int _x = x.get();
-	int _y = y.get();
-	int _z = z.get();
-	int index = 0;
-	int rx, ry, rz;
-
-	for (int i = n - 1; i >= 0; --i)
-	{
-		int mask = 1 << i;
-		rx = (_x & mask) > 0;
-		ry = (_y & mask) > 0;
-		rz = (_z & mask) > 0;
-
-		index <<= 3;
-
-		if (ry == 0)
-		{
-			if (rx == 1)
-			{
-				std::swap(_y, _z);
-				std::swap(ry, rz);
-			}
-			if (rz == 1)
-			{
-				index |= 1;
-				_x ^= mask;
-				_z ^= mask;
-			}
-			if (rx == 1)
-			{
-				index |= 2;
-				_y ^= mask;
-				_x ^= mask;
-			}
-		}
-		else
-		{
-			if (rz == 1)
-			{
-				index |= 4;
-				_x ^= mask;
-				_z ^= mask;
-			}
-			if (rx == 1)
-			{
-				index |= 5;
-				_y ^= mask;
-				_x ^= mask;
-			}
-			if (rz == 0)
-			{
-				index |= 6;
-				std::swap(_y, _z);
-				std::swap(ry, rz);
-			}
-		}
-	}
-	return index;
+	return hilbertIndex3D(x.get(), y.get(), z.get(), hilbertOrder);
 }
 template<typename DistanceType>
 template<typename Self, PointOrOffset Other>
@@ -116,7 +59,6 @@ Facing4 Point3DBase<DistanceType>::getFacingTwords(this const Self self, Self ot
 	// To handle values >= 315 returning 0, meaning north.
 	degrees += 45.0;
 	degrees = fmod(degrees, 360.0);
-	assert(degrees <= 360.0);
 	return (Facing4)(degrees / 90.0);
 }
 template<typename DistanceType>
@@ -124,10 +66,9 @@ template<typename Self>
 Facing8 Point3DBase<DistanceType>::getFacingTwordsIncludingDiagonal(this const Self self, Self other)
 {
 	double degrees = self.degreesFacingTwords(other);
-	// To handle values >= 338.5 returning 0, meaning north.
+	// To handle values >= 337.5 returning 0, meaning north.
 	degrees += 22.5;
 	degrees = fmod(degrees, 360.0);
-	assert(degrees <= 360.0);
 	return (Facing8)(degrees / 45.0);
 }
 template<typename DistanceType>
@@ -137,7 +78,7 @@ double Point3DBase<DistanceType>::degreesFacingTwords(this const Self self, Self
 	double x1 = self.x.get(), y1 = self.y.get(), x2 = other.x.get(), y2 = other.y.get();
 	// Calculate the angle using atan2
 	double angleRadians = atan2(x2 - x1, y2 - y1);
-	// make negative angles positive by adding 6 radians.
+	// make negative angles positive.
 	if (angleRadians < 0 )
 		angleRadians += M_PI * 2;
 	// Convert to degrees
@@ -154,20 +95,21 @@ Offset3D Point3DBase<DistanceType>::offsetTo(this const Self self, Other other) 
 template<typename DistanceType>
 Distance Point3DBase<DistanceType>::distanceTo(CuboidType cuboid) const
 {
-	int32_t dx = std::max(0, std::max(cuboid.m_low.x.get() - x.get(), x.get() - cuboid.m_high.x.get()));
-	int32_t dy = std::max(0, std::max(cuboid.m_low.y.get() - y.get(), y.get() - cuboid.m_high.y.get()));
-	int32_t dz = std::max(0, std::max(cuboid.m_low.z.get() - z.get(), z.get() - cuboid.m_high.z.get()));
-	return Distance::create(std::sqrt(dx*dx + dy*dy + dz*dz));
+	int64_t dx = std::max(0, std::max(cuboid.m_low.x.get() - x.get(), x.get() - cuboid.m_high.x.get()));
+	int64_t dy = std::max(0, std::max(cuboid.m_low.y.get() - y.get(), y.get() - cuboid.m_high.y.get()));
+	int64_t dz = std::max(0, std::max(cuboid.m_low.z.get() - z.get(), z.get() - cuboid.m_high.z.get()));
+	return Distance::create((DistanceWidth)std::sqrt(dx*dx + dy*dy + dz*dz));
 }
 template<typename DistanceType>
-template<typename Self, PointOrOffset Other>
-Offset3D Point3DBase<DistanceType>::applyOffset(this const Self self, Other other) { Offset3D copy = self.toOffset(); copy += other; return copy; }
+Offset3D Point3DBase<DistanceType>::applyOffset(Point3D other) const { return toOffset() + other; }
+template<typename DistanceType>
+Offset3D Point3DBase<DistanceType>::applyOffset(Offset3D other) const { return toOffset() + other; }
 template<typename DistanceType>
 DistanceFractional Point3DBase<DistanceType>::distanceToFractional(CuboidType cuboid) const
 {
-	float dx = std::max(0, std::max(cuboid.m_low.x.get() - x.get(), x.get() - cuboid.m_high.x.get()));
-	float dy = std::max(0, std::max(cuboid.m_low.y.get() - y.get(), y.get() - cuboid.m_high.y.get()));
-	float dz = std::max(0, std::max(cuboid.m_low.z.get() - z.get(), z.get() - cuboid.m_high.z.get()));
+	double dx = std::max(0, std::max(cuboid.m_low.x.get() - x.get(), x.get() - cuboid.m_high.x.get()));
+	double dy = std::max(0, std::max(cuboid.m_low.y.get() - y.get(), y.get() - cuboid.m_high.y.get()));
+	double dz = std::max(0, std::max(cuboid.m_low.z.get() - z.get(), z.get() - cuboid.m_high.z.get()));
 	return DistanceFractional::create(std::sqrt(dx*dx + dy*dy + dz*dz));
 }
 template<typename DistanceType>
@@ -184,18 +126,18 @@ bool Point3DBase<DistanceType>::isTouchingFaceFromInside(this const Self self, C
 		self.z == cuboid.m_high.z || self.z == cuboid.m_low.z;
 }
 template<typename DistanceType>
-OffsetCuboid Point3DBase<DistanceType>::offsetCuboidRotated(const OffsetCuboid& cuboid, Facing4 previousFacing, Facing4 newFacing) const
+OffsetCuboid Point3DBase<DistanceType>::offsetCuboidRotated(OffsetCuboid cuboid, Facing4 previousFacing, Facing4 newFacing) const
 {
 	int rotation = (int)newFacing - (int)previousFacing;
+
 	if(rotation < 0)
 		rotation += 4;
 	return OffsetCuboid::create(offsetRotated(cuboid.m_high, (Facing4)rotation), offsetRotated(cuboid.m_low, (Facing4)rotation));
 }
 template<typename DistanceType>
-template<typename Self>
-Offset3D Point3DBase<DistanceType>::shift(this const Self self, Facing4 facing, Distance distance)
+Offset3D Point3DBase<DistanceType>::shift(Facing4 facing, Distance distance) const
 {
-	Offset3D output = self.toOffset();
+	Offset3D output = toOffset();
 	switch(facing)
 	{
 		case Facing4::East:
@@ -218,10 +160,9 @@ Offset3D Point3DBase<DistanceType>::shift(this const Self self, Facing4 facing, 
 	return output;
 }
 template<typename DistanceType>
-template<typename Self>
-Offset3D Point3DBase<DistanceType>::shift(this const Self self, Facing6 facing, Distance distance)
+Offset3D Point3DBase<DistanceType>::shift(Facing6 facing, Distance distance) const
 {
-	Offset3D output = self.toOffset();
+	Offset3D output = toOffset();
 	switch(facing)
 	{
 		case Facing6::East:
@@ -309,6 +250,8 @@ Point3DBase<DistanceType>::CuboidType Point3DBase<DistanceType>::inflatedDirecti
 template<typename DistanceType>
 template<typename Self>
 CuboidSet Point3DBase<DistanceType>::toSet(this const Self self) { return CuboidSet::create(self); }
+template<typename DistanceType>
+Offset3D Point3DBase<DistanceType>::toOffset() const { return Offset3D{x.get(), y.get(), z.get()}; }
 
 Point3D Point3D::create(DistanceWidth x, DistanceWidth y, DistanceWidth z)
 {
@@ -333,12 +276,13 @@ void Offset3D::rotate2DInvert(Facing4 facing)
 	switch(facing)
 	{
 		case Facing4::North:
+			rotate2D(Facing4::South);
 			break;
 		case Facing4::East:
 			rotate2D(Facing4::West);
 			break;
 		case Facing4::South:
-			rotate2D(Facing4::South);
+			rotate2D(Facing4::North);
 			break;
 		case Facing4::West:
 			rotate2D(Facing4::East);
@@ -376,7 +320,6 @@ void Offset3D::rotate2D(Facing4 oldFacing, Facing4 newFacing)
 		rotation += 4;
 	rotate2D((Facing4)rotation);
 }
-Offset3D Point3D::toOffset() const { return Offset3D(x.get(), y.get(), z.get()); }
 Offset3D Offset3D::create(Distance x, Distance y, Distance z) { return {x.get(), y.get(), z.get()}; }
 Offset3D Offset3D::create(int x, int y, int z) { return {x, y, z}; }
 Offset3D Offset3D::create(Point3D point)

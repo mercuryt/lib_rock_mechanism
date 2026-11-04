@@ -112,13 +112,13 @@ void MakeAnimals::divideTarget()
 	}
 	if(m_aquatic)
 	{
-		float ratioOfFluidToLand = m_aquaticCandidates.volume() / m_terrestrialCandidates.volume();
+		float ratioOfFluidToLand = (float)m_aquaticCandidates.volume().get() / (float)m_terrestrialCandidates.volume().get();
 		m_aquaticTargetMass = remaining * ratioOfFluidToLand;
 		remaining -= m_aquaticTargetMass;
 	}
 	if(m_arborial)
 	{
-		float ratioOfArborialToTerrestrial = (float)m_arborialCandidates.volume() / (float)m_terrestrialCandidates.volume();
+		float ratioOfArborialToTerrestrial = (float)m_arborialCandidates.volume().get() / (float)m_terrestrialCandidates.volume().get();
 		m_arborialTargetMass = remaining * ratioOfArborialToTerrestrial;
 		remaining -= m_arborialTargetMass;
 	}

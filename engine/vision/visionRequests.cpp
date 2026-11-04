@@ -52,7 +52,6 @@ void VisionRequests::readStepSegment(const int begin, const int end)
 		const DistanceSquared rangeSquared = request.range.squared();
 		SmallSet<ActorReference>& canSee = request.canSee;
 		SmallSet<ActorReference>& canBeSeenBy = request.canBeSeenBy;
-		// Collect results in a vector rather then a set to prevent cache thrashing.
 		const Sphere visionSphere{request.location, m_largestRange.toFloat()};
 		const Facing4 facing = request.facing;
 		const CuboidSet& occupied = request.occupied;

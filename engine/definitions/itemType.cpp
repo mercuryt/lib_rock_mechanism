@@ -31,9 +31,8 @@ bool ItemType::hasMeleeAttack(const ItemTypeId id)
 Point3D ItemType::getCraftLocation(const ItemTypeId id, const Point3D location, const Facing4 facing)
 {
 	assert(g_itemTypeData.m_craftLocationStepTypeCategory[id] != CraftStepTypeCategoryId::null());
-	auto [x, y, z] = util::rotateOffsetToFacing(g_itemTypeData.m_craftLocationOffset[id], facing);
-	const Offset3D offsetLocation = location.applyOffset(Offset3D(x, y, z));
-	return Point3D::create(offsetLocation);
+	Offset3D offset = g_itemTypeData.m_craftLocationOffset[id].rotated2D(facing);
+	return Point3D::create(location.applyOffset(offset));
 }
 // Static methods.
 const ItemTypeId ItemType::byName(std::string name)
@@ -116,7 +115,7 @@ ItemTypeId ItemType::create(const ItemTypeParamaters& p)
 }
 std::vector<MaterialCategoryTypeId>& ItemType::getMaterialTypeCategories(const ItemTypeId id) { return g_itemTypeData.m_solidCategories[id]; }
 std::string& ItemType::getName(const ItemTypeId id) { return g_itemTypeData.m_name[id]; }
-std::array<int, 3>& ItemType::getCraftLocationOffset(const ItemTypeId id) { return g_itemTypeData.m_craftLocationOffset[id]; }
+Offset3D ItemType::getCraftLocationOffset(const ItemTypeId id) { return g_itemTypeData.m_craftLocationOffset[id]; }
 ShapeId ItemType::getShape(const ItemTypeId id) { return g_itemTypeData.m_shape[id]; }
 MoveTypeId ItemType::getMoveType(const ItemTypeId id) { return g_itemTypeData.m_moveType[id]; }
 FluidTypeId ItemType::getEdibleForDrinkersOf(const ItemTypeId id) { return g_itemTypeData.m_edibleForDrinkersOf[id]; }

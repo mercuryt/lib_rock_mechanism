@@ -50,7 +50,7 @@ Speed Items::vehicle_getSpeed(const ItemIndex item) const
 	{
 		const ShapeId shape = getShape(item);
 		const auto& level = floatsInAtDepth(item, floatingInFluidType);
-		Quantity numberOfPointsOnLeadingFaceAtOrBelowFloatLevel = Shape::getNumberOfPointsOnLeadingFaceAtOrBelowLevel(shape, level);
+		PointVolume numberOfPointsOnLeadingFaceAtOrBelowFloatLevel = Shape::getNumberOfPointsOnLeadingFaceAtOrBelowLevel(shape, Offset::create(level.get()));
 		Speed drag = Speed::create(
 			numberOfPointsOnLeadingFaceAtOrBelowFloatLevel.get() *
 			FluidType::getDensity(floatingInFluidType).get() *

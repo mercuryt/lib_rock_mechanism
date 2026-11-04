@@ -19,7 +19,7 @@ struct OffsetCuboid
 	[[nodiscard]] bool operator==(const OffsetCuboid& other) const = default;
 	[[nodiscard]] bool exists() const { return m_high.exists(); }
 	[[nodiscard]] bool empty() const { return m_high.empty(); }
-	[[nodiscard]] int volume() const;
+	[[nodiscard]] PointVolume volume() const;
 	[[nodiscard]] bool contains(Offset3D offset) const;
 	[[nodiscard]] bool contains(Point3D offset) const;
 	[[nodiscard]] bool contains(OffsetCuboid other) const;
@@ -49,18 +49,20 @@ struct OffsetCuboid
 	[[nodiscard]] bool hasAnyNegativeCoordinates() const;
 	[[nodiscard]] OffsetCuboid sum(OffsetCuboid other) const;
 	[[nodiscard]] OffsetCuboid difference(Offset3D other) const;
-	[[nodiscard]] Offset3D getCenter() const;
+	[[nodiscard]] Offset3D getCenter() const { return m_low.midPoint(m_high); }
 	[[nodiscard]] Offset3D clamp(Offset3D point) const;
 	[[nodiscard]] Offset3D nearestPointTo(OffsetCuboid other) const;
 	[[nodiscard]] Offset distanceTo(OffsetCuboid other) const;
 	[[nodiscard]] Offset sizeX() const;
 	[[nodiscard]] Offset sizeY() const;
 	[[nodiscard]] Offset sizeZ() const;
+	[[nodiscard]] OffsetCuboid shifted(Facing6 facing, Distance distance = {1}) const { OffsetCuboid output = *this; output.shift(facing, distance); return output; }
 	void maybeExpand(OffsetCuboid other);
 	void inflate(Distance distance = {1});
 	void inflateDirection(Facing6 facing, Distance distance = {1});
 	void inflateHorizontal(Distance distance = {1});
 	void inflateVertical(Distance distance = {1});
+	// Deflates by cuboid, not by set.
 	void deflate(Distance distance = {1});
 	void shift(Facing6 direction, Distance distance = {1});
 	void shift(Offset3D offset, Distance distance = {1});
@@ -73,11 +75,11 @@ struct OffsetCuboid
 	void clear();
 	class ConstIterator
 	{
-		OffsetCuboid* m_cuboid;
+		const OffsetCuboid* m_cuboid;
 		Offset3D m_current;
 	public:
 		ConstIterator() = default;
-		ConstIterator(OffsetCuboid cuboid, Offset3D current);
+		ConstIterator(const OffsetCuboid& cuboid, Offset3D current);
 		ConstIterator& operator=(const ConstIterator& other) = default;
 		[[nodiscard]] bool operator==(const ConstIterator& other) const;
 		[[nodiscard]] Offset3D operator*() const;
@@ -89,7 +91,6 @@ struct OffsetCuboid
 	[[nodiscard]] Json toJson() const;
 	void load(const Json& data);
 	[[nodiscard]] GDB_CALLABLE std::string toS() const;
-	static OffsetCuboid create(Cuboid cuboid, Point3D point);
 	static OffsetCuboid create(Cuboid cuboid);
 	static OffsetCuboid create(Offset3D a, Offset3D b);
 	NLOHMANN_DEFINE_TYPE_INTRUSIVE(OffsetCuboid, m_high, m_low);

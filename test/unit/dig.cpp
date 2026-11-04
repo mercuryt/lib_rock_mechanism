@@ -54,13 +54,11 @@ TEST_CASE("dig")
 		actors.objective_setPriority(dwarf1, digObjectiveType.getId(), Priority::create(100));
 		CHECK(actors.objective_getCurrentName(dwarf1) == "dig");
 		CHECK(actors.objective_getCurrent<DigObjective>(dwarf1).joinableProjectExistsAt(area, Cuboid::create(holeLocation), dwarf1).exists());
-		// One step to find the designation, activate the project, and reserve the pick.
+		// Two steps to find the designation, activate the project, and reserve the pick.
+		simulation.doStep();
 		simulation.doStep();
 		CHECK(project.reservationsComplete());
-		// One step to select haul type.
-		simulation.doStep();
-		// Another step to path to the pick.
-		CHECK(actors.move_hasPathRequest(dwarf1));
+		// One step to select haul type and step to path to the pick.
 		simulation.doStep();
 		CHECK(!actors.move_getPath(dwarf1).empty());
 		CHECK(items.isAdjacentToLocation(pick, actors.move_getDestination(dwarf1)));
@@ -90,19 +88,14 @@ TEST_CASE("dig")
 			area.m_hasDigDesignations.designate(faction, block, PointFeatureTypeId::Null);
 		actors.objective_setPriority(dwarf1, digObjectiveType.getId(), Priority::create(100));
 		// Find project, reserve, and activate.
-		simulation.doStep();
+		simulation.doStep(2);
 		DigProject& project = *static_cast<DigProject*>(space.project_get(stairsLocation1, faction));
 		CHECK(project.reservationsComplete());
 		CHECK(project.getWorkers().contains(dwarf1Ref));
-		// Select a haul type to take the pick to the project site.
-		simulation.doStep();
-		CHECK(actors.move_hasPathRequest(dwarf1));
-		// Path to pick.
+		// Select a haul type to take the pick to the project site and find the path.
 		simulation.doStep();
 		CHECK(pickLocation.isAdjacentTo(actors.move_getDestination(dwarf1)));
 		simulation.fastForwardUntillActorIsAdjacentToDestination(area, dwarf1, pickLocation);
-		CHECK(actors.move_hasPathRequest(dwarf1));
-		// Path to project.
 		simulation.doStep();
 		CHECK(stairsLocation1.isAdjacentTo(actors.move_getDestination(dwarf1)));
 		simulation.fastForwardUntillActorIsAdjacentToDestination(area, dwarf1, stairsLocation1);
@@ -112,7 +105,7 @@ TEST_CASE("dig")
 		actors.satisfyNeeds(dwarf1);
 		DigObjective* objective = &actors.objective_getCurrent<DigObjective>(dwarf1);
 		CHECK(actors.objective_getCurrentName(dwarf1) == "dig");
-		CHECK(objective->getProject() == nullptr);
+		CHECK(objective->getProject() != nullptr);
 		CHECK(space.pointFeature_contains(stairsLocation1, PointFeatureTypeId::Stairs));
 		CHECK(space.shape_shapeAndMoveTypeCanEnterEverFrom(stairsLocation1, actors.getShape(dwarf1), actors.getMoveType(dwarf1), aboveStairs));
 		const auto& hasPaths = area.m_hasPaths.get(area, actors.getMoveType(dwarf1));
@@ -126,7 +119,6 @@ TEST_CASE("dig")
 			.depthFirst = true,
 			.returnPath = false
 		})));
-		CHECK(actors.move_hasPathRequest(dwarf1));
 		CHECK(!space.isReserved(stairsLocation1, faction));
 		MoveTypeId moveType = actors.getMoveType(dwarf1);
 		Cuboid startingEnterable = area.m_hasPaths.get(area, moveType).m_enterable.queryGetOneCuboid(actors.getLocation(dwarf1));
@@ -184,7 +176,7 @@ TEST_CASE("dig")
 		actors.objective_setPriority(dwarf1, digObjectiveType.getId(), Priority::create(100));
 		CHECK(actors.objective_getCurrentName(dwarf1) == "dig");
 		// Find project, reserve and activate.
-		simulation.doStep();
+		simulation.doStep(2);
 		CHECK(items.reservable_isFullyReserved(pick, faction));
 		CHECK(actors.project_get(dwarf1)->reservationsComplete());
 		// Path to location.
@@ -194,22 +186,20 @@ TEST_CASE("dig")
 		CHECK(actors.objective_getCurrentName(dwarf1) == "dig");
 		std::function<bool()> predicate = [&]() { return !space.solid_isAny(tunnelStart); };
 		simulation.fastForwardUntillPredicate(predicate, 45);
-		CHECK(!actors.objective_getCurrent<DigObjective>(dwarf1).getProject());
+		CHECK(actors.objective_getCurrent<DigObjective>(dwarf1).getProject());
 		CHECK(!space.isReserved(tunnelStart, faction));
-		// Find next project, make reservations, and activate.
+		// Make reservations and activate.
 		simulation.doStep();
 		CHECK(actors.objective_getCurrentName(dwarf1) == "dig");
 		Project* project = actors.objective_getCurrent<DigObjective>(dwarf1).getProject();
 		CHECK(project);
 		CHECK(project->getLocation() == tunnelSecond);
-		CHECK(!actors.move_getDestination(dwarf1).exists());
 		CHECK(!space.isReserved(tunnelStart, faction));
 		CHECK(actors.objective_getCurrentName(dwarf1) == "dig");
 		project = actors.objective_getCurrent<DigObjective>(dwarf1).getProject();
 		CHECK(project);
 		CHECK(project->reservationsComplete());
 		CHECK(items.reservable_hasAnyReservations(pick));
-		CHECK(actors.move_hasPathRequest(dwarf1));
 		// Path to location.
 		simulation.doStep();
 		CHECK(!actors.move_getPath(dwarf1).empty());
@@ -224,10 +214,8 @@ TEST_CASE("dig")
 		simulation.fastForwardUntillPredicate(predicate2, 45);
 		actors.satisfyNeeds(dwarf1);
 		// Find project.
-		CHECK(actors.move_hasPathRequest(dwarf1));
 		simulation.doStep();
 		// Path to work spot.
-		CHECK(actors.move_hasPathRequest(dwarf1));
 		simulation.doStep();
 		CHECK(actors.move_getPath(dwarf1).size() == 1);
 		std::function<bool()> predicate3 = [&]() { return !space.solid_isAny(tunnelEnd); };
@@ -248,15 +236,15 @@ TEST_CASE("dig")
 		CHECK(actors.objective_getCurrentName(dwarf2) == "dig");
 		CHECK(actors.move_hasPathRequest(dwarf1));
 		CHECK(actors.move_hasPathRequest(dwarf2));
-		simulation.doStep();
+		simulation.doStep(2);
 		DigProject* project = actors.objective_getCurrent<DigObjective>(dwarf1).getProject();
 		CHECK(project != nullptr);
 		CHECK(actors.objective_getCurrent<DigObjective>(dwarf2).getProject() == project);
 		CHECK(project->hasTryToHaulThreadedTask());
 		// Both path to the pick, dwarf1 reserves it and dwarf2
 		simulation.doStep();
-		CHECK(actors.move_hasPathRequest(dwarf1));
-		CHECK(actors.move_hasPathRequest(dwarf2));
+		CHECK(actors.move_hasPath(dwarf1));
+		CHECK(actors.move_hasPath(dwarf2));
 		simulation.doStep();
 		if(actors.move_destinationIsAdjacentToLocation(dwarf1, holeLocation))
 			CHECK(actors.move_destinationIsAdjacentToLocation(dwarf2, pickLocation));
@@ -296,19 +284,9 @@ TEST_CASE("dig")
 		// Wait for first project to complete.
 		std::function<bool()> predicate1 = [&]() { return !space.solid_isAny(holeLocation1); };
 		simulation.fastForwardUntillPredicate(predicate1, 22);
-		CHECK(!actors.project_exists(dwarf1));
-		CHECK(!actors.project_exists(dwarf2));
-		CHECK(!items.reservable_hasAnyReservations(pick));
 		// Workers find second project.
-		simulation.doStep();
 		CHECK(actors.project_exists(dwarf1));
-		CHECK(actors.getActionDescription(dwarf1) == "dig");
-		DigProject& project2 = static_cast<DigProject&>(*actors.project_get(dwarf1));
-		CHECK(project2.getLocation() == holeLocation2);
-		CHECK(actors.project_get(dwarf1) == actors.project_get(dwarf2));
-		// Reserve second Project.
-		simulation.doStep();
-		CHECK(project2.reservationsComplete());
+		CHECK(actors.project_exists(dwarf2));
 		// Wait for second project to complete.
 		std::function<bool()> predicate2 = [&]() { return !space.solid_isAny(holeLocation2); };
 		simulation.fastForwardUntillPredicate(predicate2, 22);
@@ -486,9 +464,7 @@ TEST_CASE("dig")
 			simulation.doStep();
 			CHECK(!project.reservationsComplete());
 			CHECK(!actors.project_exists(dwarf2));
-			CHECK(!actors.objective_getCurrent<DigObjective>(dwarf2).getJoinableProjectAt(area, Cuboid{holeLocation, holeLocation}, dwarf2));
 			// dwarf2 is unable to find another dig project, turns on objective type delay in objective priority set.
-			simulation.doStep();
 			CHECK(actors.objective_getCurrentName(dwarf2) == "wander");
 			CHECK(actors.move_hasPathRequest(dwarf2));
 			CHECK(actors.objective_isOnDelay(dwarf2, ObjectiveType::getIdByName("dig")));

@@ -9,7 +9,6 @@ template Offset3D Point3DBase<Distance>::offsetTo<Point3D, Point3D>(this Point3D
 template Facing4 Point3DBase<Distance>::getFacingTwords<Point3D>(this Point3D, Point3D);
 template Cuboid Point3DBase<Distance>::inflatedDirection<Point3D>(this Point3D, Facing6, Distance);
 template bool Point3DBase<Distance>::contains<Point3D>(this Point3D, Cuboid);
-template Offset3D Point3DBase<Distance>::applyOffset<Point3D, Offset3D>(this Point3D, Offset3D);
 template Offset3D Point3DBase<Offset>::translate<Offset3D, Point3D>(this Offset3D const&, Point3D, Point3D, Facing4, Facing4);
 template bool Point3DBase<Distance>::isTouchingFaceFromInside<Point3D>(this Point3D, Cuboid);
 template Cuboid Point3DBase<Distance>::inflatedHorizontal<Point3D>(this Point3D, Distance);

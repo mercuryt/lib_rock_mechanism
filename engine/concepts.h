@@ -34,3 +34,9 @@ template<typename T>
 concept Mergable = requires(T a, T b) {
 	{ a.merge(b) } -> std::same_as<T>; // Check if merge exists and returns T.
 };
+
+template <typename T>
+concept AddableSubtractable = requires(T a, T b) {
+	{ a + b } -> std::convertible_to<T>;
+{ a - b } -> std::convertible_to<T>;
+};

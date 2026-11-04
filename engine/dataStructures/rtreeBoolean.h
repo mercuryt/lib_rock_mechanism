@@ -37,8 +37,8 @@ class RTreeBoolean
 		[[nodiscard]] RTreeArrayIndex offsetFor(const RTreeNodeIndex index) const;
 		[[nodiscard]] RTreeArrayIndex offsetOfFirstChild() const { return m_childBegin; }
 		[[nodiscard]] bool empty() const { return unusedCapacity() == nodeSize; }
-		[[nodiscard]] int getLeafVolume() const;
-		[[nodiscard]] int getNodeVolume() const;
+		[[nodiscard]] PointVolume getLeafVolume() const;
+		[[nodiscard]] PointVolume getNodeVolume() const;
 		[[nodiscard]] CuboidSet getLeafCuboids() const;
 		[[nodiscard]] bool hasChildren() const;
 		void updateChildIndex(const RTreeNodeIndex oldIndex, const RTreeNodeIndex newIndex);
@@ -169,7 +169,7 @@ private:
 public:
 	[[nodiscard]] CuboidSet queryGetIntersection(const CuboidSet& cuboids) const;
 	[[nodiscard]] CuboidSet queryGetIntersection(const Cuboid cuboid) const;
-	[[nodiscard]] int queryIntersectionVolume(const auto& shape) const { return queryGetIntersection(shape).volume(); }
+	[[nodiscard]] PointVolume queryIntersectionVolume(const auto& shape) const { return queryGetIntersection(shape).volume(); }
 	template<typename ShapeT>
 	[[nodiscard]] Cuboid queryGetLeafWithCondition(ShapeT&& shape, auto&& condition) const;
 	template<typename ShapeT>
@@ -187,8 +187,8 @@ public:
 	GDB_CALLABLE const Cuboid getNodeCuboid(int i, int o) const;
 	GDB_CALLABLE const RTreeNodeIndex getNodeChild(int i, int o) const;
 	GDB_CALLABLE bool queryPoint(int x, int y, int z) const;
-	GDB_CALLABLE int totalLeafVolume() const;
-	GDB_CALLABLE int totalNodeVolume() const;
+	GDB_CALLABLE PointVolume totalLeafVolume() const;
+	GDB_CALLABLE PointVolume totalNodeVolume() const;
 	GDB_CALLABLE void assertAllLeafsAreUnique() const;
 	[[nodiscard]] static GDB_CALLABLE int getNodeSize();
 	NLOHMANN_DEFINE_TYPE_INTRUSIVE(RTreeBoolean, m_nodes, m_emptySlots, m_toComb);

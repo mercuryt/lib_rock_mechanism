@@ -38,28 +38,27 @@ struct Shape
 	//TODO: This doesn't belong here. Move to UI.
 	StrongVector<int, ShapeId> m_displayScale;
 public:
-	static ShapeId create(const std::string name, MapWithOffsetCuboidKeys<CollisionVolume>&& positions, int displayScale);
+	static ShapeId create(std::string name, MapWithOffsetCuboidKeys<CollisionVolume>&& positions, int displayScale);
 	[[nodiscard]] static Json toJson(ShapeId id);
-	[[nodiscard]] static int size(ShapeId id);
+	[[nodiscard]] static int size();
 	[[nodiscard]] static OffsetCuboid getBoundry(ShapeId id, Facing4 facing = Facing4::North);
-	[[nodiscard]] static const MapWithOffsetCuboidKeys<CollisionVolume>& positionsWithFacing(ShapeId id, const Facing4 facing);
-	[[nodiscard]] static const OffsetCuboidSet& adjacentCuboidsWithFacing(ShapeId id, const Facing4 facing);
-	[[nodiscard]] static MapWithOffsetCuboidKeys<CollisionVolume> makeOccupiedCuboidsWithFacing(ShapeId id, const Facing4 facing);
-	[[nodiscard]] static OffsetCuboidSet makeAdjacentCuboidsWithFacing(ShapeId id, const Facing4 facing);
-	[[nodiscard]] static OffsetCuboid makeOffsetCuboidBoundryWithFacing(ShapeId id, const Facing4 facing);
-	[[nodiscard]] static MapWithOffsetCuboidKeys<CollisionVolume> getCuboidsWithVolumeByZLevel(ShapeId id, const Distance z);
-	[[nodiscard]] static CuboidSet getCuboidsOccupiedAt(ShapeId id, const Space& space, const Point3D location, const Facing4 facing);
-	[[nodiscard]] static CuboidSet getCuboidsOccupiedAndAdjacentAt(ShapeId id, const Space& space, const Point3D location, const Facing4 facing);
-	[[nodiscard]] static MapWithCuboidKeys<CollisionVolume> getCuboidsOccupiedAtWithVolume(ShapeId id, const Space& space, const Point3D location, const Facing4 facing);
-	[[nodiscard]] static CuboidSet getCuboidsWhichWouldBeAdjacentAt(ShapeId id, const Space& space, const Point3D location, const Facing4 facing);
-	[[nodiscard]] static Point3D getPointWhichWouldBeOccupiedAtWithPredicate(ShapeId id, const Space& space, const Point3D location, const Facing4 facing, std::function<bool(const Point3D)> predicate);
-	[[nodiscard]] static Point3D getPointWhichWouldBeAdjacentAtWithPredicate(ShapeId id, const Space& space, const Point3D location, const Facing4 facing, std::function<bool(const Point3D)> predicate);
+	[[nodiscard]] static const MapWithOffsetCuboidKeys<CollisionVolume>& positionsWithFacing(ShapeId id, Facing4 facing);
+	[[nodiscard]] static const OffsetCuboidSet& adjacentCuboidsWithFacing(ShapeId id, Facing4 facing);
+	[[nodiscard]] static OffsetCuboidSet makeAdjacentCuboidsWithFacing(ShapeId id, Facing4 facing);
+	[[nodiscard]] static OffsetCuboid makeOffsetCuboidBoundryWithFacing(ShapeId id, Facing4 facing);
+	[[nodiscard]] static MapWithOffsetCuboidKeys<CollisionVolume> getCuboidsWithVolumeByZLevel(ShapeId id, Distance z);
+	[[nodiscard]] static CuboidSet getCuboidsOccupiedAt(ShapeId id, const Space& space, Point3D location, Facing4 facing);
+	[[nodiscard]] static CuboidSet getCuboidsOccupiedAndAdjacentAt(ShapeId id, const Space& space, Point3D location, Facing4 facing);
+	[[nodiscard]] static MapWithCuboidKeys<CollisionVolume> getCuboidsOccupiedAtWithVolume(ShapeId id, const Space& space, Point3D location, Facing4 facing);
+	[[nodiscard]] static CuboidSet getCuboidsWhichWouldBeAdjacentAt(ShapeId id, const Space& space, Point3D location, Facing4 facing);
+	[[nodiscard]] static Point3D getPointWhichWouldBeOccupiedAtWithPredicate(ShapeId id, const Space& space, Point3D location, Facing4 facing, std::function<bool(Point3D)> predicate);
+	[[nodiscard]] static Point3D getPointWhichWouldBeAdjacentAtWithPredicate(ShapeId id, const Space& space, Point3D location, Facing4 facing, std::function<bool(Point3D)> predicate);
 	[[nodiscard]] static CollisionVolume getCollisionVolumeAtLocation(ShapeId id);
 	[[nodiscard]] static CollisionVolume getTotalCollisionVolume(ShapeId id);
 	[[nodiscard]] static int getCuboidsCount(ShapeId id);
 	[[nodiscard]] static const MapWithOffsetCuboidKeys<CollisionVolume>& getOffsetCuboidsWithVolume(ShapeId id);
-	[[nodiscard]] static const OffsetCuboid getOffsetCuboidBoundryWithFacing(ShapeId id, const Facing4 facing);
-	[[nodiscard]] static const Cuboid getBoundryAtWithFacing(ShapeId id, const Space& space, const Point3D location, const Facing4 facing);
+	[[nodiscard]] static const OffsetCuboid getOffsetCuboidBoundryWithFacing(ShapeId id, Facing4 facing);
+	[[nodiscard]] static const Cuboid getBoundryAtWithFacing(ShapeId id, const Space& space, Point3D location, Facing4 facing);
 	[[nodiscard]] static std::string getName(ShapeId id);
 	[[nodiscard]] static int getDisplayScale(ShapeId id);
 	[[nodiscard]] static bool getIsMultiTile(ShapeId id);
@@ -68,18 +67,18 @@ public:
 	[[nodiscard]] static Distance getDistanceFromBack(ShapeId id);
 	[[nodiscard]] static Distance getDistanceFromFront(ShapeId id);
 	[[nodiscard]] static Distance getHeight(ShapeId id);
-	[[nodiscard]] static Quantity getNumberOfPointsOnLeadingFaceAtOrBelowLevel(ShapeId id, const Distance zLevel);
+	[[nodiscard]] static PointVolume getNumberOfPointsOnLeadingFaceAtOrBelowLevel(ShapeId id, Offset zLevel);
 	[[nodiscard]] static bool isInBoundsAt(ShapeId id, const Space& space, Point3D location, Facing4 facing);
 	// If provided name is not found it is decoded into a custom shape.
 	[[nodiscard]] static ShapeId byName(const std::string& name);
 	[[nodiscard]] static bool hasShape(const std::string& name);
-	[[nodiscard]] static MapWithOffsetCuboidKeys<CollisionVolume> applyOffsetAndRotationAndSubtractOriginal(ShapeId shape, const Offset3D offset, const Facing4 initialFacing, const Facing4 newFacing);
+	[[nodiscard]] static MapWithOffsetCuboidKeys<CollisionVolume> applyOffsetAndRotationAndSubtractOriginal(ShapeId shape, Offset3D offset, Facing4 initialFacing, Facing4 newFacing);
 	// Creates a copy, adds a position to it and returns it.
-	[[nodiscard]] static ShapeId mutateAdd(ShapeId id, const std::pair<OffsetCuboid, CollisionVolume>& cuboidAndVolume);
+	[[nodiscard]] static ShapeId mutateAdd(ShapeId id, std::pair<OffsetCuboid, CollisionVolume> cuboidAndVolume);
 	[[nodiscard]] static ShapeId mutateAddMultiple(ShapeId id, const MapWithOffsetCuboidKeys<CollisionVolume>& cuboidsWithVolume);
-	[[nodiscard]] static ShapeId mutateRemove(ShapeId id, const std::pair<OffsetCuboid, CollisionVolume>& cuboid);
+	[[nodiscard]] static ShapeId mutateRemove(ShapeId id, std::pair<OffsetCuboid, CollisionVolume> cuboid);
 	[[nodiscard]] static ShapeId mutateRemoveMultiple(ShapeId id, const MapWithOffsetCuboidKeys<CollisionVolume>& cuboidsWithVolume);
-	[[nodiscard]] static ShapeId mutateMultiplyVolume(ShapeId id, const Quantity quantity);
+	[[nodiscard]] static ShapeId mutateMultiplyVolume(ShapeId id, Quantity quantity);
 	[[nodiscard]] static Distance getRadius(ShapeId id);
 	[[nodiscard]] static std::string makeName(const MapWithOffsetCuboidKeys<CollisionVolume>& positions);
 	[[nodiscard]] static ShapeId loadFromName(std::string name);

@@ -7,14 +7,14 @@ CuboidSetBase<CuboidType, PointType, CuboidSetType>::CuboidSetBase(PointType loc
 	for(auto iter = offsetPairs.begin(); iter < end; ++iter)
 	{
 		auto [high, low] = iter->toOffsetPair();
-		high += coordinates;
-		low += coordinates;
 		high.rotate2D(rotation);
 		low.rotate2D(rotation);
+		high += coordinates;
+		low += coordinates;
 		if constexpr(std::is_same_v<PointType, Offset3D>)
-			maybeAdd(CuboidType{high, low});
+			maybeAdd(CuboidType::create(high, low));
 		else
-			maybeAdd(CuboidType{PointType::create(high), PointType::create(low)});
+			maybeAdd(CuboidType::create(PointType::create(high), PointType::create(low)));
 	}
 }
 template<typename CuboidType, typename PointType, typename CuboidSetType>
@@ -121,14 +121,14 @@ CuboidSetType CuboidSetBase<CuboidType, PointType, CuboidSetType>::shiftedDirect
 template<typename CuboidType, typename PointType, typename CuboidSetType>
 void CuboidSetBase<CuboidType, PointType, CuboidSetType>::shiftWest(Distance distance)
 {
-	assert(boundry().m_low.x != 0);
+	assert(boundry().m_low.x >= distance.get());
 	Offset3D offset{-1, 0, 0};
 	shift(offset, distance);
 }
 template<typename CuboidType, typename PointType, typename CuboidSetType>
 void CuboidSetBase<CuboidType, PointType, CuboidSetType>::shiftSouth(Distance distance)
 {
-	assert(boundry().m_low.y != 0);
+	assert(boundry().m_low.y >= distance.get());
 	Offset3D offset{0, -1, 0};
 	shift(offset, distance);
 }
@@ -220,26 +220,34 @@ void CuboidSetBase<CuboidType, PointType, CuboidSetType>::mergeInternal(CuboidTy
 template<typename CuboidType, typename PointType, typename CuboidSetType>
 PointType CuboidSetBase<CuboidType, PointType, CuboidSetType>::center() const
 {
-	typename PointType::CoordinatesType sum{0,0,0};
-	int totalVolume = 0;
+	Eigen::Array<PointVolumeWidth, 3, 1> sum{0,0,0};
+	PointVolumeWidth totalVolume = 0;
 	for(CuboidType cuboid : m_cuboids)
 	{
-		totalVolume += cuboid.volume();
-		for(PointType point : cuboid)
-			sum += point.toCoordinates();
+		PointVolumeWidth cuboidVolume = cuboid.volume().get();
+		totalVolume += cuboidVolume;
+		PointType center = cuboid.getCenter();
+		Eigen::Array<PointVolumeWidth, 3, 1> coordinates{
+			(PointVolumeWidth)center.x.get(),
+			(PointVolumeWidth)center.y.get(),
+			(PointVolumeWidth)center.z.get()
+		};
+		sum += coordinates * cuboidVolume;
 	}
 	sum /= totalVolume;
-	return PointType(sum);
+	return PointType::create(sum[0], sum[1], sum[2]);
 }
 template<typename CuboidType, typename PointType, typename CuboidSetType>
 PointType::DimensionType CuboidSetBase<CuboidType, PointType, CuboidSetType>::lowestZ() const
 {
+	assert(!empty());
 	CuboidType lowest = std::ranges::min(m_cuboids.m_data, {}, [&](CuboidType cuboid) { return cuboid.m_low.z; });
 	return lowest.m_low.z;
 }
 template<typename CuboidType, typename PointType, typename CuboidSetType>
 PointType::DimensionType CuboidSetBase<CuboidType, PointType, CuboidSetType>::highestZ() const
 {
+	assert(!empty());
 	CuboidType highest = std::ranges::min(m_cuboids.m_data, std::greater{}, [&](CuboidType cuboid) { return cuboid.m_high.z; });
 	return highest.m_high.z;
 }
@@ -253,9 +261,9 @@ int CuboidSetBase<CuboidType, PointType, CuboidSetType>::size() const
 	return m_cuboids.size();
 }
 template<typename CuboidType, typename PointType, typename CuboidSetType>
-int64_t CuboidSetBase<CuboidType, PointType, CuboidSetType>::volume() const
+PointVolume CuboidSetBase<CuboidType, PointType, CuboidSetType>::volume() const
 {
-	int output = 0;
+	PointVolume output{0};
 	for(CuboidType cuboid : m_cuboids)
 		output += cuboid.volume();
 	return output;
@@ -279,7 +287,7 @@ bool CuboidSetBase<CuboidType, PointType, CuboidSetType>::contains(Offset3D poin
 template<typename CuboidType, typename PointType, typename CuboidSetType>
 bool CuboidSetBase<CuboidType, PointType, CuboidSetType>::contains(CuboidType cuboid) const
 {
-	int remainingVolume = cuboid.volume();
+	PointVolume remainingVolume = cuboid.volume();
 	for(CuboidType other : m_cuboids)
 		if(other.intersects(cuboid))
 			remainingVolume -= other.intersection(cuboid).volume();
@@ -342,6 +350,7 @@ CuboidType CuboidSetBase<CuboidType, PointType, CuboidSetType>::boundry() const
 template<typename CuboidType, typename PointType, typename CuboidSetType>
 PointType CuboidSetBase<CuboidType, PointType, CuboidSetType>::getLowest() const
 {
+	assert(exists());
 	PointType output{PointType::DimensionType::create(0), PointType::DimensionType::create(0), PointType::DimensionType::max()};
 	for(CuboidType cuboid : m_cuboids)
 			if(cuboid.m_low.z < output.z)
@@ -413,7 +422,7 @@ template<typename CuboidType, typename PointType, typename CuboidSetType>
 bool CuboidSetBase<CuboidType, PointType, CuboidSetType>::isTouchingFace(CuboidType cuboid) const
 {
 	for(CuboidType c : m_cuboids)
-		if(cuboid.isTouchingFace(c))
+		if(cuboid.isTouching(c) && cuboid.isTouchingFace(c))
 			return true;
 	return false;
 }
@@ -421,7 +430,7 @@ template<typename CuboidType, typename PointType, typename CuboidSetType>
 bool CuboidSetBase<CuboidType, PointType, CuboidSetType>::isTouchingFaceFromInside(CuboidType cuboid) const
 {
 	for(CuboidType c : m_cuboids)
-		if(cuboid.isTouchingFaceFromInside(c))
+		if(cuboid.contains(c) && cuboid.isTouchingFaceFromInside(c))
 			return true;
 	return false;
 }
@@ -466,14 +475,9 @@ template<typename CuboidType, typename PointType, typename CuboidSetType>
 CuboidSetType CuboidSetBase<CuboidType, PointType, CuboidSetType>::getDirectlyAdjacent(Distance distance) const
 {
 	assert(!empty());
-	CuboidSetType output;
+	auto output = inflated(distance);
 	for(CuboidType cuboid : m_cuboids)
-		for(Facing6 facing = Facing6::Below; facing != Facing6::Null; facing = (Facing6)((int)facing + 1))
-		{
-			CuboidType face = cuboid.getFace(facing);
-			face.maybeShift(facing, distance);
-			output.maybeAdd(face);
-		}
+		output.remove(cuboid);
 	return output;
 }
 template<typename CuboidType, typename PointType, typename CuboidSetType>
@@ -486,7 +490,7 @@ CuboidSetType CuboidSetBase<CuboidType, PointType, CuboidSetType>::inflateFaces(
 		for(Facing6 facing = Facing6::Below; facing != Facing6::Null; facing = (Facing6)((int)facing + 1))
 		{
 			CuboidType face = cuboid.getFace(facing);
-				face.maybeShift(facing, distance);
+				face.inflateDirection(facing, distance);
 			output.maybeAdd(face);
 		}
 	return output;
@@ -658,7 +662,7 @@ PointType CuboidSetBase<CuboidType, PointType, CuboidSetType>::nearestPointTo(Cu
 		typename PointType::DimensionType distance = cuboid.distanceTo(other);
 		if(distance < nearest)
 		{
-			distance = nearest;
+			nearest = distance;
 			output = cuboid.nearestPointTo(other);
 		}
 	}
@@ -702,25 +706,28 @@ CuboidSetType CuboidSetBase<CuboidType, PointType, CuboidSetType>::adjacentRecur
 template<typename CuboidType, typename PointType, typename CuboidSetType>
 bool CuboidSetBase<CuboidType, PointType, CuboidSetType>::isContiguous() const
 {
-	assert(!m_cuboids.empty());
-	if(m_cuboids.size() == 1)
-		return true;
-	for(int i{0}; i != m_cuboids.size() - 1; ++i)
-		for(int j{i + 1}; j != m_cuboids.size(); ++j)
-			if(!m_cuboids[i].isTouching(m_cuboids[j]))
-				return false;
-	return true;
-}
-template<typename CuboidType, typename PointType, typename CuboidSetType>
-CuboidSetType CuboidSetBase<CuboidType, PointType, CuboidSetType>::getContainedWhichTouchesFromInside(CuboidType shape) const
-{
+	assert(!empty());
+	// TODO: There are alot of redundant comparisons here. Could it be optimized by moving already found cuboids to the front of the vector and starting the search beyond them?
 	CuboidSetType output;
-	for(CuboidType cuboid : m_cuboids)
-		if(cuboid.isTouchingFaceFromInside(shape))
-			output.add(cuboid);
-	shape.deflate();
-	output.maybeRemove(shape);
-	return output;
+	SmallSet<int> openList;
+	SmallSet<int> closedList;
+	openList.insert(0);
+	closedList.insert(0);
+	while(!openList.empty())
+	{
+		int currentIndex = openList.back();
+		openList.popBack();
+		CuboidType current = m_cuboids[currentIndex];
+		for(int i = 0; i != m_cuboids.size(); ++i)
+			if(m_cuboids[i].isTouching(current) && !closedList.contains(i))
+			{
+				openList.insert(i);
+				output.add(m_cuboids[i]);
+				closedList.insert(i);
+			}
+	}
+	// Check that all cuboids have been visited.
+	return closedList.size() == m_cuboids.size();
 }
 template<typename CuboidType, typename PointType, typename CuboidSetType>
 bool CuboidSetBase<CuboidType, PointType, CuboidSetType>::isEqual(const CuboidSetType& other) const

@@ -136,10 +136,10 @@ StockPilePathRequest::StockPilePathRequest(Area& area, StockPileObjective& spo, 
 	assert(!m_objective.hasDestination());
 	assert(!m_objective.m_hasCheckedForCloserDropOffLocation);
 	Actors& actors = area.getActors();
-	start = actors.getLocation(actorIndex);
+	start = actors.getCombinedLocation(actorIndex);
 	maxRange = Config::maxRangeToSearchForStockPileItems;
 	actor = actors.getReference(actorIndex);
-	shape = actors.getShape(actorIndex);
+	shape = actors.getCompoundShape(actorIndex);
 	faction = actors.getFaction(actorIndex);
 	moveType = actors.getMoveType(actorIndex);
 	facing = actors.getFacing(actorIndex);
@@ -322,10 +322,10 @@ StockPileDestinationPathRequest::StockPileDestinationPathRequest(Area& area, Sto
 	assert(m_objective.hasItem());
 	assert(!m_objective.m_hasCheckedForCloserDropOffLocation);
 	Actors& actors = area.getActors();
-	start = actors.getLocation(actorIndex);
+	start = actors.getCombinedLocation(actorIndex);
 	maxRange = Config::maxRangeToSearchForStockPiles;
 	actor = actors.getReference(actorIndex);
-	shape = actors.getShape(actorIndex);
+	shape = actors.getCompoundShape(actorIndex);
 	faction = actors.getFaction(actorIndex);
 	moveType = actors.getMoveType(actorIndex);
 	facing = actors.getFacing(actorIndex);

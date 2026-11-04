@@ -2,6 +2,7 @@
 
 #include "cuboidSet.h"
 #include "../dataStructures/smallSet.h"
+#include "../concepts.h"
 #include "../json.h"
 
 template<typename T, typename CuboidType, typename CuboidSetType>
@@ -24,6 +25,10 @@ struct MapWithCuboidKeysBase
 	void clear();
 	void reserve(int capacity) { data.reserve(capacity); }
 	void sort();
+	// Only valid if T is a numeric type.
+	void maybeSubtractOrRemove(const This& other) requires AddableSubtractable<T>;
+	void maybeAddOrInsert(const This& other) requires AddableSubtractable<T>;
+
 	[[nodiscard]] ConstIterator begin() const { return data.begin(); }
 	[[nodiscard]] ConstIterator end() const { return data.end(); }
 	[[nodiscard]] Iterator begin() { return data.begin(); }
@@ -32,13 +37,13 @@ struct MapWithCuboidKeysBase
 	[[nodiscard]] bool empty() const { return data.empty(); }
 	[[nodiscard]] T& operator[](CuboidType cuboid);
 	[[nodiscard]] Iterator find(CuboidType cuboid);
+	[[nodiscard]] Iterator query(PointType point);
 	[[nodiscard]] CuboidType boundry() const;
-	[[nodiscard]] CuboidSetType getCuboids() const;
 	[[nodiscard]] bool contains(Point3D point) const;
 	[[nodiscard]] bool contains(Offset3D point) const;
-	[[nodiscard]] Pair front() const { return data.front(); }
-	[[nodiscard]] CuboidSetType makeCuboidSet() const;
-	[[nodiscard]] Quantity volume() const;
+	[[nodiscard]] Pair front() const { assert(!empty()); return data.front(); }
+	[[nodiscard]] CuboidSetType toCuboidSet() const;
+	[[nodiscard]] PointVolume volume() const;
 	[[nodiscard]] std::string toS() const;
 };
 
@@ -47,6 +52,8 @@ struct MapWithCuboidKeys final : public MapWithCuboidKeysBase<T, Cuboid, CuboidS
 template<typename T>
 struct MapWithOffsetCuboidKeys final : public MapWithCuboidKeysBase<T, OffsetCuboid, OffsetCuboidSet>
 {
+	void rotate2D(Facing4 facing);
+	[[nodiscard]] MapWithOffsetCuboidKeys<T> rotated2D(Facing4 facing) const;
 	//TODO: this is defined here rather then the base class to simplify returning the derived type, but the logic could be useful for the non offset variant as well.
 	[[nodiscard]] MapWithOffsetCuboidKeys<T> shiftAndRotateAndRemoveIntersectionWithOriginal(Offset3D offset, Facing4 previousRotation, Facing4 newRotation) const;
 	[[nodiscard]] MapWithOffsetCuboidKeys<T> applyOffset(Offset3D offset) const;
@@ -62,6 +69,7 @@ void to_json(Json& data, const MapWithCuboidKeys<T>& map)
 template<typename T>
 void from_json(const Json& data, MapWithCuboidKeys<T>& map)
 {
+	map.clear();
 	for(const Json& pair : data)
 	{
 		Point3D high;
@@ -87,6 +95,7 @@ void to_json(Json& data, const MapWithOffsetCuboidKeys<T>& map)
 template<typename T>
 void from_json(const Json& data, MapWithOffsetCuboidKeys<T>& map)
 {
+	map.clear();
 	for(const Json& pair : data)
 	{
 		Offset3D high;

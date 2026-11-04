@@ -6,16 +6,16 @@ RTreeArrayIndex RTreeBoolean::Node::offsetFor(const RTreeNodeIndex index) const
 {
 	return RTreeArrayIndex::create(m_childIndices.indexOf(index));
 }
-int RTreeBoolean::Node::getLeafVolume() const
+PointVolume RTreeBoolean::Node::getLeafVolume() const
 {
-	int output = 0;
+	PointVolume output{0};
 	for(auto i = RTreeArrayIndex::create(0); i < m_leafEnd; ++i)
 		output += m_cuboids[i.get()].volume();
 	return output;
 }
-int RTreeBoolean::Node::getNodeVolume() const
+PointVolume RTreeBoolean::Node::getNodeVolume() const
 {
-	int output = 0;
+	PointVolume output{0};
 	for(auto i = m_childBegin; i < nodeSize; ++i)
 		output += m_cuboids[i.get()].volume();
 	return output;
@@ -164,8 +164,8 @@ void RTreeBoolean::beforeJsonLoad() { m_nodes.clear(); }
 std::tuple<Cuboid, RTreeArrayIndex, RTreeArrayIndex> RTreeBoolean::findPairWithLeastNewVolumeWhenExtended(const CuboidArray<nodeSize + 1>& cuboids) const
 {
 	// May be negitive because resulting cuboids may intersect.
-	int resultEmptySpace = INT32_MAX;
-	int resultSize = INT32_MAX;
+	PointVolume resultEmptySpace{INT32_MAX};
+	PointVolume resultSize{INT32_MAX};
 	std::tuple<Cuboid, RTreeArrayIndex, RTreeArrayIndex> output;
 	const auto endInner = nodeSize + 1;
 	// Skip the final iteration of the outer loop, it would be redundant.
@@ -174,13 +174,13 @@ std::tuple<Cuboid, RTreeArrayIndex, RTreeArrayIndex> RTreeBoolean::findPairWithL
 	{
 		for(RTreeArrayIndex secondResultIndex = firstResultIndex + 1; secondResultIndex < endInner; ++secondResultIndex)
 		{
-			const Cuboid firstCuboid = cuboids[firstResultIndex.get()];
-			const Cuboid secondCuboid = cuboids[secondResultIndex.get()];
+			Cuboid firstCuboid = cuboids[firstResultIndex.get()];
+			Cuboid secondCuboid = cuboids[secondResultIndex.get()];
 			Cuboid sum = firstCuboid;
 			sum.maybeExpand(secondCuboid);
-			const int size = sum.volume();
-			int emptySpace = size - (firstCuboid.volume() + secondCuboid.volume());
-			// If empty space is equal hen prefer the smaller result.
+			PointVolume size = sum.volume();
+			PointVolume emptySpace = size - (firstCuboid.volume() + secondCuboid.volume());
+			// If empty space is equal then prefer the smaller result.
 			// TODO: This may be counter productive.
 			if(resultEmptySpace > emptySpace || (resultEmptySpace == emptySpace && resultSize > size))
 			{
@@ -711,18 +711,18 @@ std::string RTreeBoolean::operator()() const { return toS(); }
 const Cuboid RTreeBoolean::getNodeCuboid(int i, int o) const { return m_nodes[RTreeNodeIndex::create(i)].getCuboids()[o]; }
 const RTreeNodeIndex RTreeBoolean::getNodeChild(int i, int o) const { return m_nodes[RTreeNodeIndex::create(i)].getChildIndices()[RTreeArrayIndex::create(o)]; }
 bool RTreeBoolean::queryPoint(int x, int y, int z) const { return query(Point3D::create(x,y,z)); }
-int RTreeBoolean::totalNodeVolume() const
+PointVolume RTreeBoolean::totalNodeVolume() const
 {
-	int output = 0;
+	PointVolume output{0};
 	const RTreeNodeIndex end{m_nodes.size()};
 	for(RTreeNodeIndex index = RTreeNodeIndex::create(0); index != end; ++index)
 		if(!m_emptySlots.contains(index))
 			output += m_nodes[index].getNodeVolume();
 	return output;
 }
-int RTreeBoolean::totalLeafVolume() const
+PointVolume RTreeBoolean::totalLeafVolume() const
 {
-	int output = 0;
+	PointVolume output{0};
 	const RTreeNodeIndex end{m_nodes.size()};
 	for(RTreeNodeIndex index = RTreeNodeIndex::create(0); index != end; ++index)
 		if(!m_emptySlots.contains(index))

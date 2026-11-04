@@ -396,7 +396,7 @@ void ProjectTryToAddWorkersThreadedTask::readStep(Simulation&, Area*)
 			{
 				auto& fluidData = m_project.m_requiredFluids[fluidType];
 				fluidData.foundPoints.maybeAdd(fluidCuboids);
-				fluidData.volumeFound += depth * fluidCuboids.volume();
+				fluidData.volumeFound += depth * fluidCuboids.volume().get();
 			};
 			// Verfy the worker can path to the required materials. Cumulative for all candidates in this step but reset if not satisfied.
 			// capture by reference is used here because the pathing is being done immideatly instead of batched.

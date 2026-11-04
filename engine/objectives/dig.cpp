@@ -11,10 +11,10 @@ DigPathRequest::DigPathRequest(Area& area, DigObjective& digObjective, ActorInde
 	m_digObjective(digObjective)
 {
 	Actors& actors = area.getActors();
-	start = actors.getLocation(actorIndex);
+	start = actors.getCombinedLocation(actorIndex);
 	maxRange = Config::maxRangeToSearchForDigDesignations;
 	actor = actors.getReference(actorIndex);
-	shape = actors.getShape(actorIndex);
+	shape = actors.getCompoundShape(actorIndex);
 	faction = actors.getFaction(actorIndex);
 	moveType = actors.getMoveType(actorIndex);
 	facing = actors.getFacing(actorIndex);

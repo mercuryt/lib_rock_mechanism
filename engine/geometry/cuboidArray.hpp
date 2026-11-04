@@ -8,14 +8,16 @@
 template<int capacity>
 CuboidArray<capacity>::CuboidArray() : m_high(Distance::null().get()), m_low(Distance::null().get()) { }
 template<int capacity>
-void CuboidArray<capacity>::insert(const int index, const Cuboid cuboid)
+void CuboidArray<capacity>::insert(int index, Cuboid cuboid)
 {
+	assert(index < capacity);
 	m_high.col(index) = cuboid.m_high.toCoordinates();
 	m_low.col(index) = cuboid.m_low.toCoordinates();
 }
 template<int capacity>
-void CuboidArray<capacity>::erase(const int index)
+void CuboidArray<capacity>::erase(int index)
 {
+	assert(index < capacity);
 	m_high.col(index) = Distance::null().get();
 	m_low.col(index) = Distance::null().get();
 }
@@ -31,9 +33,9 @@ bool CuboidArray<capacity>::operator==(const CuboidArray& other) const
 	return (m_high == other.m_high).all() && (m_low == other.m_low).all();
 }
 template<int capacity>
-bool CuboidArray<capacity>::contains(const Cuboid cuboid) const
+bool CuboidArray<capacity>::contains(Cuboid cuboid) const
 {
-	for(const Cuboid otherCuboid : *this)
+	for(Cuboid otherCuboid : *this)
 		if(cuboid == otherCuboid)
 			return true;
 	return false;
@@ -41,7 +43,7 @@ bool CuboidArray<capacity>::contains(const Cuboid cuboid) const
 template<int capacity>
 int CuboidArray<capacity>::getCapacity() const { return capacity; }
 template<int capacity>
-const Cuboid CuboidArray<capacity>::operator[](const int index) const { return {Coordinates(m_high.col(index)), Coordinates(m_low.col(index)) }; }
+Cuboid CuboidArray<capacity>::operator[](int index) const { return {Coordinates(m_high.col(index)), Coordinates(m_low.col(index)) }; }
 template<int capacity>
 Cuboid CuboidArray<capacity>::boundry() const
 {
@@ -56,12 +58,12 @@ Cuboid CuboidArray<capacity>::boundry() const
 	};
 }
 template<int capacity>
-bool CuboidArray<capacity>::intersects(const Cuboid cuboid) const
+bool CuboidArray<capacity>::intersects(Cuboid cuboid) const
 {
 	return indicesOfIntersectingCuboids(cuboid).any();
 }
 template<int capacity>
-CuboidArray<capacity>::BoolArray CuboidArray<capacity>::indicesOfIntersectingCuboids(const Point3D point) const
+CuboidArray<capacity>::BoolArray CuboidArray<capacity>::indicesOfIntersectingCuboids(Point3D point) const
 {
 	return (
 		(m_high >= point.toCoordinates().replicate(1, capacity)).colwise().all() &&
@@ -69,7 +71,7 @@ CuboidArray<capacity>::BoolArray CuboidArray<capacity>::indicesOfIntersectingCub
 	);
 }
 template<int capacity>
-CuboidArray<capacity>::BoolArray CuboidArray<capacity>::indicesOfIntersectingCuboids(const Cuboid cuboid) const
+CuboidArray<capacity>::BoolArray CuboidArray<capacity>::indicesOfIntersectingCuboids(Cuboid cuboid) const
 {
 	return (
 		(m_high >= cuboid.m_low.toCoordinates().replicate(1, capacity)).colwise().all() &&
@@ -81,12 +83,12 @@ CuboidArray<capacity>::BoolArray CuboidArray<capacity>::indicesOfIntersectingCub
 {
 	BoolArray output;
 	output.fill(0);
-	for(const Cuboid cuboid : cuboids)
+	for(Cuboid cuboid : cuboids)
 		output += indicesOfIntersectingCuboids(cuboid);
 	return output;
 }
 template<int capacity>
-CuboidArray<capacity>::BoolArray CuboidArray<capacity>::indicesOfContainedCuboids(const Cuboid cuboid) const
+CuboidArray<capacity>::BoolArray CuboidArray<capacity>::indicesOfContainedCuboids(Cuboid cuboid) const
 {
 	return (
 		(m_high <= cuboid.m_high.toCoordinates().replicate(1, capacity)).colwise().all() &&
@@ -98,12 +100,12 @@ CuboidArray<capacity>::BoolArray CuboidArray<capacity>::indicesOfContainedCuboid
 {
 	BoolArray output;
 	output.fill(0);
-	for(const Cuboid cuboid : cuboids)
+	for(Cuboid cuboid : cuboids)
 		output += indicesOfContainedCuboids(cuboid);
 	return output;
 }
 template<int capacity>
-CuboidArray<capacity>::BoolArray CuboidArray<capacity>::indicesOfCuboidsContaining(const Cuboid cuboid) const
+CuboidArray<capacity>::BoolArray CuboidArray<capacity>::indicesOfCuboidsContaining(Cuboid cuboid) const
 {
 	return (
 		(m_high >= cuboid.m_high.toCoordinates().replicate(1, capacity)).colwise().all() &&
@@ -115,29 +117,28 @@ CuboidArray<capacity>::BoolArray CuboidArray<capacity>::indicesOfCuboidsContaini
 {
 	BoolArray output;
 	output.fill(0);
-	for(const Cuboid cuboid : cuboids)
+	for(Cuboid cuboid : cuboids)
 		output += indicesOfCuboidsContaining(cuboid);
 	return output;
 }
 template<int capacity>
-CuboidArray<capacity>::BoolArray CuboidArray<capacity>::indicesOfIntersectingCuboids(const Sphere& sphere) const
+CuboidArray<capacity>::BoolArray CuboidArray<capacity>::indicesOfIntersectingCuboids(Sphere sphere) const
 {
 	int radius = sphere.radius.get();
-	const Eigen::Array<int, 3, 1>& center = sphere.center.toCoordinates().template cast<int>();
-	return !(
-		((m_high.template cast<int>() + radius) < center.replicate(1, capacity)).colwise().any() ||
-		((m_low.template cast<int>() - radius) > center.replicate(1, capacity)).colwise().any()
-	);
+	return squaredDistancesTo(sphere.center) <= radius * radius;
 }
 template<int capacity>
-CuboidArray<capacity>::BoolArray CuboidArray<capacity>::indicesOfContainedCuboids(const Sphere& sphere) const
+CuboidArray<capacity>::BoolArray CuboidArray<capacity>::indicesOfContainedCuboids(Sphere sphere) const
 {
+	Eigen::Array<DistanceSquaredWidth, 3, 1> point = sphere.center.toCoordinates().cast<int>();
+	Eigen::Array<DistanceSquaredWidth, 3, capacity> high = m_high.template cast<DistanceSquaredWidth>();
+	Eigen::Array<DistanceSquaredWidth, 3, capacity> low = m_low.template cast<DistanceSquaredWidth>();
+	Eigen::Array<DistanceSquaredWidth, 3, capacity> highDistance = (high.colwise() - point).abs();
+	Eigen::Array<DistanceSquaredWidth, 3, capacity> lowDistance = (low.colwise() - point).abs();
+	Eigen::Array<DistanceSquaredWidth, 3, capacity> furthest = highDistance.max(lowDistance);
+	furthest.square();
 	int radius = sphere.radius.get();
-	const Eigen::Array<int, 3, 1>& center = sphere.center.toCoordinates().cast<int>();
-	return !(
-		((m_high.template cast<int>() - radius) >= center.replicate(1, capacity)).colwise().any() &&
-		((m_low.template cast<int>() + radius) <= center.replicate(1, capacity)).colwise().any()
-	);
+	return furthest.colwise().sum() <= radius * radius;
 }
 template<int capacity>
 CuboidArray<capacity>::BoolArray CuboidArray<capacity>::indicesOfIntersectingCuboids(const ParamaterizedLine& line) const
@@ -233,132 +234,11 @@ CuboidArray<capacity>::BoolArray CuboidArray<capacity>::indicesOfIntersectingCub
 	return result;
 }
 template<int capacity>
-CuboidArray<capacity>::BoolArray CuboidArray<capacity>::indicesOfIntersectingCuboidsWhereThereIsADifferenceInEntranceAndExitZ(const ParamaterizedLine& line) const
-{
-	assert(line.slope[2] != 0);
-	const PointArray replicatedStart = line.begin.toCoordinates().replicate(1, capacity);
-	const Float3DArray replicatedSloap = line.slope.replicate(1, capacity);
-	const PointArray replicatedHighBoundry = line.boundry.m_high.toCoordinates().replicate(1, capacity);
-	const PointArray replicatedLowBoundry = line.boundry.m_low.toCoordinates().replicate(1, capacity);
-	// Check for intersection with high faces.
-	const Offset3DArray distanceFromStartToHighFace = m_high.template cast<OffsetWidth>() - replicatedStart.template cast<OffsetWidth>();
-	const Float3DArray stepsFromStartToHighFace = distanceFromStartToHighFace.template cast<float>() / replicatedSloap;
-	// High x.
-	Bool3DArray highResults;
-	if(line.slope[0] == 0.0f)
-		highResults.row(0) = false;
-	else
-	{
-		const PointArray coordinatesAtHighX = replicatedStart + (replicatedSloap * stepsFromStartToHighFace.row(0).replicate(3, 1)).round().template cast<DistanceWidth>();
-		highResults.row(0) =
-			// Check Y.
-			coordinatesAtHighX.row(1) <= m_high.row(1) &&
-			coordinatesAtHighX.row(1) >= m_low.row(1) &&
-			// Check Z.
-			coordinatesAtHighX.row(2) <= m_high.row(2) &&
-			coordinatesAtHighX.row(2) >= m_low.row(2) &&
-			// Check range.
-			(coordinatesAtHighX <= replicatedHighBoundry).colwise().all() &&
-			(coordinatesAtHighX >= replicatedLowBoundry).colwise().all();
-	}
-	// High y.
-	if(line.slope[1] == 0.0f)
-		highResults.row(1) = false;
-	else
-	{
-		const PointArray coordinatesAtHighY = replicatedStart + (replicatedSloap * stepsFromStartToHighFace.row(1).replicate(3, 1)).round().template cast<DistanceWidth>();
-		highResults.row(1) =
-			// Check X.
-			coordinatesAtHighY.row(0) <= m_high.row(0) &&
-			coordinatesAtHighY.row(0) >= m_low.row(0) &&
-			// Check Z.
-			coordinatesAtHighY.row(2) <= m_high.row(2) &&
-			coordinatesAtHighY.row(2) >= m_low.row(2) &&
-			// Check range.
-			(coordinatesAtHighY <= replicatedHighBoundry).colwise().all() &&
-			(coordinatesAtHighY >= replicatedLowBoundry).colwise().all();
-	}
-	if(line.slope[2] == 0.0f)
-	// High z.
-		highResults.row(2) = false;
-	else
-	{
-		const PointArray coordinatesAtHighZ = replicatedStart + (replicatedSloap * stepsFromStartToHighFace.row(2).replicate(3, 1)).round().template cast<DistanceWidth>();
-		highResults.row(2) =
-			// Check X.
-			coordinatesAtHighZ.row(0) <= m_high.row(0) &&
-			coordinatesAtHighZ.row(0) >= m_low.row(0) &&
-			// Check Y.
-			coordinatesAtHighZ.row(1) <= m_high.row(1) &&
-			coordinatesAtHighZ.row(1) >= m_low.row(1) &&
-			// Check range.
-			(coordinatesAtHighZ <= replicatedHighBoundry).colwise().all() &&
-			(coordinatesAtHighZ >= replicatedLowBoundry).colwise().all();
-	}
-	// Check for intersection with low faces.
-	const Offset3DArray distanceFromStartToLowFace = m_low.template cast<OffsetWidth>() - replicatedStart.template cast<OffsetWidth>();
-	const Float3DArray stepsFromStartToLowFace = distanceFromStartToLowFace.template cast<float>() / replicatedSloap;
-	Bool3DArray lowResults;
-	// Low x.
-	if(line.slope[0] == 0.0f)
-		lowResults.row(0) = false;
-	else
-	{
-		const PointArray coordinatesAtLowX = replicatedStart + (replicatedSloap * stepsFromStartToLowFace.row(0).replicate(3, 1)).round().template cast<DistanceWidth>();
-		lowResults.row(0) =
-			// Check Y.
-			coordinatesAtLowX.row(1) <= m_high.row(1) &&
-			coordinatesAtLowX.row(1) >= m_low.row(1) &&
-			// Check Z.
-			coordinatesAtLowX.row(2) <= m_high.row(2) &&
-			coordinatesAtLowX.row(2) >= m_low.row(2) &&
-			// Check range.
-			(coordinatesAtLowX <= replicatedHighBoundry).colwise().all() &&
-			(coordinatesAtLowX >= replicatedLowBoundry).colwise().all();
-	}
-	// Low y.
-	if(line.slope[1] == 0.0f)
-		lowResults.row(1) = false;
-	else
-	{
-		const PointArray coordinatesAtLowY = replicatedStart + (replicatedSloap * stepsFromStartToLowFace.row(1).replicate(3, 1)).round().template cast<DistanceWidth>();
-		lowResults.row(1) =
-			// Check X.
-			coordinatesAtLowY.row(0) <= m_high.row(0) &&
-			coordinatesAtLowY.row(0) >= m_low.row(0) &&
-			// Check Z.
-			coordinatesAtLowY.row(2) <= m_high.row(2) &&
-			coordinatesAtLowY.row(2) >= m_low.row(2) &&
-			// Check range.
-			(coordinatesAtLowY <= replicatedHighBoundry).colwise().all() &&
-			(coordinatesAtLowY >= replicatedLowBoundry).colwise().all();
-	}
-	// Low z.
-	// TODO: Unnessesary?
-	if(line.slope[2] == 0.0f)
-		lowResults.row(2) = false;
-	else
-	{
-		const PointArray coordinatesAtLowZ = replicatedStart + (replicatedSloap * stepsFromStartToLowFace.row(2).replicate(3, 1)).round().template cast<DistanceWidth>();
-		lowResults.row(2) =
-			// Check X.
-			coordinatesAtLowZ.row(0) <= m_high.row(0) &&
-			coordinatesAtLowZ.row(0) >= m_low.row(0) &&
-			// Check Y.
-			coordinatesAtLowZ.row(1) <= m_high.row(1) &&
-			coordinatesAtLowZ.row(1) >= m_low.row(1) &&
-			// Check range.
-			(coordinatesAtLowZ <= replicatedHighBoundry).colwise().all() &&
-			(coordinatesAtLowZ >= replicatedLowBoundry).colwise().all();
-	}
-	return highResults.colwise().any() || lowResults.colwise().any();
-}
+CuboidArray<capacity>::BoolArray CuboidArray<capacity>::indicesOfIntersectingCuboidsLowZOnly(Point3D point) const { return indicesOfIntersectingCuboids(point); }
 template<int capacity>
-CuboidArray<capacity>::BoolArray CuboidArray<capacity>::indicesOfIntersectingCuboidsLowZOnly(const Point3D point) const { return indicesOfIntersectingCuboids(point); }
+CuboidArray<capacity>::BoolArray CuboidArray<capacity>::indicesOfIntersectingCuboidsLowZOnly(Cuboid cuboid) const { return indicesOfIntersectingCuboids(cuboid); }
 template<int capacity>
-CuboidArray<capacity>::BoolArray CuboidArray<capacity>::indicesOfIntersectingCuboidsLowZOnly(const Cuboid cuboid) const { return indicesOfIntersectingCuboids(cuboid); }
-template<int capacity>
-CuboidArray<capacity>::BoolArray CuboidArray<capacity>::indicesOfIntersectingCuboidsLowZOnly(const Sphere& sphere) const { return indicesOfIntersectingCuboids(sphere); }
+CuboidArray<capacity>::BoolArray CuboidArray<capacity>::indicesOfIntersectingCuboidsLowZOnly(Sphere sphere) const { return indicesOfIntersectingCuboids(sphere); }
 template<int capacity>
 CuboidArray<capacity>::BoolArray CuboidArray<capacity>::indicesOfIntersectingCuboidsLowZOnly(const ParamaterizedLine& line) const
 {
@@ -397,12 +277,12 @@ CuboidArray<capacity>::BoolArray CuboidArray<capacity>::indicesOfIntersectingCub
 {
 	BoolArray output;
 	output.fill(0);
-	for(const Cuboid cuboid : cuboids)
+	for(Cuboid cuboid : cuboids)
 		output += indicesOfIntersectingCuboidsLowZOnly(cuboid);
 	return output;
 }
 template<int capacity>
-CuboidArray<capacity>::BoolArray CuboidArray<capacity>::indicesOfMergeableCuboids(const Cuboid cuboid) const
+CuboidArray<capacity>::BoolArray CuboidArray<capacity>::indicesOfMergeableCuboids(Cuboid cuboid) const
 {
 	const Bool3DArray sharedAxesHigh = m_high == cuboid.m_high.toCoordinates().replicate(1, capacity);
 	const Bool3DArray sharedAxesLow = m_low == cuboid.m_low.toCoordinates().replicate(1, capacity);
@@ -413,11 +293,11 @@ CuboidArray<capacity>::BoolArray CuboidArray<capacity>::indicesOfMergeableCuboid
 	return twoAxesAreShared && indicesOfTouchingCuboids(cuboid);
 }
 template<int capacity>
-CuboidArray<capacity>::BoolArray CuboidArray<capacity>::indicesOfTouchingCuboids(const Cuboid cuboid) const
+CuboidArray<capacity>::BoolArray CuboidArray<capacity>::indicesOfTouchingCuboids(Cuboid cuboid) const
 {
 	// Use plus one on each side of the comparitor operator to avoid subtraction as these are unsigned coordinates.
-	const BoolArray high = ((cuboid.m_high.toCoordinates().replicate(1, capacity) + 1 < m_low)).colwise().any();
-	const BoolArray low = (cuboid.m_low.toCoordinates().replicate(1, capacity) > (m_high + 1)).colwise().any();
+	BoolArray high = ((cuboid.m_high.toCoordinates().replicate(1, capacity) + 1 < m_low)).colwise().any();
+	BoolArray low = (cuboid.m_low.toCoordinates().replicate(1, capacity) > (m_high + 1)).colwise().any();
 	return !(high || low);
 }
 template<int capacity>
@@ -425,28 +305,30 @@ CuboidArray<capacity>::BoolArray CuboidArray<capacity>::indicesOfTouchingCuboids
 {
 	BoolArray output;
 	output.fill(0);
-	for(const Cuboid cuboid : cuboids)
+	for(Cuboid cuboid : cuboids)
 		output += indicesOfTouchingCuboids(cuboid);
 	return output;
 }
 template<int capacity>
-CuboidArray<capacity>::DistanceArray CuboidArray<capacity>::squaredDistancesTo(Point3D point) const
+CuboidArray<capacity>::DistanceSquaredArray CuboidArray<capacity>::squaredDistancesTo(Point3D point) const
 {
-	const PointArray replicated = point.toCoordinates().replicate(1, capacity);
-	auto distanceHigh = (m_high - replicated).abs();
-	auto distanceLow = (m_low - replicated).abs();
-	auto distanceByAxis = distanceHigh.cwiseMin(distanceLow);
-	auto squared = distanceByAxis.pow(2);
-	return squared.colwise().sum();
+	Eigen::Array<DistanceSquaredWidth, 3, 1> coordinates = point.toCoordinates().cast<int>();
+	Eigen::Array<DistanceSquaredWidth, 3, capacity> high = m_high.template cast<DistanceSquaredWidth>();
+	Eigen::Array<DistanceSquaredWidth, 3, capacity> low = m_low.template cast<DistanceSquaredWidth>();
+	Eigen::Array<DistanceSquaredWidth, 3, capacity> highDistance = (high.colwise() - coordinates).abs();
+	Eigen::Array<DistanceSquaredWidth, 3, capacity> lowDistance = (low.colwise() - coordinates).abs();
+	Eigen::Array<DistanceSquaredWidth, 3, capacity> nearest = highDistance.min(lowDistance);
+	nearest.square();
+	return  nearest.colwise().sum();
 }
 template<int capacity>
-int CuboidArray<capacity>::indexOfCuboid(const Cuboid cuboid) const
+int CuboidArray<capacity>::indexOfCuboid(Cuboid cuboid) const
 {
-	const PointArray replicatedHigh = cuboid.m_high.toCoordinates().replicate(1, capacity);
-	const BoolArray high = (m_high == replicatedHigh).colwise().all();
-	const PointArray replicatedLow = cuboid.m_low.toCoordinates().replicate(1, capacity);
-	const BoolArray low = (m_low == replicatedLow).colwise().all();
-	const BoolArray match = high && low;
+	PointArray replicatedHigh = cuboid.m_high.toCoordinates().replicate(1, capacity);
+	BoolArray high = (m_high == replicatedHigh).colwise().all();
+	PointArray replicatedLow = cuboid.m_low.toCoordinates().replicate(1, capacity);
+	BoolArray low = (m_low == replicatedLow).colwise().all();
+	BoolArray match = high && low;
 	if(!match.any())
 		return capacity;
 	for(int i = 0; i != capacity; ++i)
@@ -459,10 +341,10 @@ bool CuboidArray<capacity>::anyOverlap() const
 {
 	const auto& beginCuboids = begin();
 	const auto& endCuboids = end();
-	const auto oneBeforeEnd = endCuboids - 1;
+	auto oneBeforeEnd = endCuboids - 1;
 	for(auto outer = beginCuboids; outer != oneBeforeEnd; ++outer)
 		for(auto inner = outer + 1; inner != endCuboids; ++inner)
-			if((*outer) != (*inner) && (*outer).intersects(*inner))
+			if((*outer).intersects(*inner))
 				return true;
 	return false;
 }
@@ -471,11 +353,11 @@ std::string CuboidArray<capacity>::toS() const
 {
 	SmallSet<Cuboid> cuboids;
 	std::string output;
-	for(const Cuboid cuboid : *this)
+	for(Cuboid cuboid : *this)
 		if(cuboid.exists())
 			cuboids.insert(cuboid);
 	cuboids.sort();
-	for(const Cuboid cuboid : cuboids)
+	for(Cuboid cuboid : cuboids)
 		output += cuboid.toS() + " ";
 	return output;
 }

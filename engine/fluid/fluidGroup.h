@@ -40,7 +40,7 @@ struct FluidGroup
 	[[nodiscard]] bool maybeDisplaceFromSolid(Area& area, const CuboidSet& solid);
 	[[nodiscard]] int64_t trailingLevelFluidVolume() const;
 	[[nodiscard]] int64_t trailingLevelFluidVolumePerPoint() const;
-	[[nodiscard]] int64_t countPointsOnSurface(Area& area) const;
+	[[nodiscard]] PointVolume countPointsOnSurface(Area& area) const;
 	[[nodiscard]] int64_t getVolume(const CuboidSet& cuboids) const;
 	void removeFullFrom(CuboidSet& cuboids) const;
 	[[nodiscard]] CuboidSet intersectionWithFull(const CuboidSet& cuboids) const;

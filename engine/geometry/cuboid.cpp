@@ -16,7 +16,7 @@ Cuboid::Cuboid(Point3D highest, Point3D lowest) : m_high(highest), m_low(lowest)
 		assert(!m_low.exists());
 		return;
 	}
-	assert((m_high.toCoordinates() >= m_low.toCoordinates()).all());
+	assert(m_high.allGreaterThenOrEqual(m_low));
 }
 CuboidSet Cuboid::toSet() const
 {
@@ -26,22 +26,21 @@ bool Cuboid::contains(Point3D point) const
 {
 	if(!m_high.exists())
 	{
+		//TODO: Why isn't a non existant Cuboid an assert fail? Suspicious.
 		assert(!m_low.exists());
 		return false;
 	}
 	assert(m_low.exists());
-	const bool highResult = m_high >= point;
-	const bool lowResult = m_low <= point;
-	return highResult && lowResult;
+	return m_high.allGreaterThenOrEqual(point) && m_low.allLessThenOrEqual(point);
 }
 bool Cuboid::contains(Cuboid cuboid) const
 {
-	return contains(cuboid.m_high) && contains(cuboid.m_low);
+	return m_high.allGreaterThenOrEqual(cuboid.m_high) && m_low.allLessThenOrEqual(cuboid.m_low);
 }
 bool Cuboid::contains(Offset3D offset) const
 {
 	assert(offset.exists());
-	return offset >= m_low.toOffset() && offset <= m_high.toOffset();
+	return offset.allGreaterThenOrEqual(m_low.toOffset()) && offset.allLessThenOrEqual(m_high.toOffset());
 }
 bool Cuboid::contains(const OffsetCuboid cuboid) const
 {
@@ -68,7 +67,7 @@ Cuboid Cuboid::canMergeSteal(Cuboid other) const
 	// Get face adjacent to other.
 	Cuboid face = getFace(facing);
 	// Shift the face one unit into other.
-	face.shift(facing, Distance::create(0));
+	face.shift(facing, Distance::create(1));
 	assert(canMerge(face));
 	// If other does not fully contain the face then we cannot steal.
 	if(!other.contains(face))
@@ -82,14 +81,14 @@ Cuboid Cuboid::canMergeSteal(Cuboid other) const
 	face2.shift(facing, depth - 1);
 	// Combine the two faces and return.
 	Cuboid output;
-	if(face.m_high >= face2.m_high)
+	if(face.m_high.allGreaterThenOrEqual(face2.m_high))
 	{
-		assert(face2.m_low <= face.m_low);
+		assert(face2.m_low.allLessThenOrEqual(face.m_low));
 		output = {face.m_high, face2.m_low};
 	}
 	else
 	{
-		assert(face.m_low <= face2.m_low);
+		assert(face.m_low.allLessThenOrEqual(face2.m_low));
 		output = {face2.m_high, face.m_low};
 	}
 	assert(canMerge(output));
@@ -137,6 +136,8 @@ Point3D Cuboid::intersectionPoint(const CuboidSet& cuboids) const
 }
 std::pair<Point3D, Point3D> Cuboid::intersectionPoints(const ParamaterizedLine& line) const
 {
+	assert(!contains(line.begin));
+	assert(!contains(line.end));
 	std::pair<Point3D, Point3D> output;
 	for(Facing6 facing = Facing6::Below; facing != Facing6::Null; facing = (Facing6)((int)facing + 1))
 	{
@@ -160,11 +161,8 @@ Point3D Cuboid::intersectionPointForFace(const ParamaterizedLine& line, Facing6 
 	{
 		case Facing6::Above:
 		{
-			Offset plane = Offset::create(m_high.z.get());
-			Offset delta = plane - Offset::create(line.begin.z.get());
-			auto offsetData = (line.slope * delta.get()).cast<OffsetWidth>();
-			Offset3D offset = Offset3D::create(offsetData[0], offsetData[1], offsetData[2]);
-			Point3D intersectionWithPlane = Point3D::create(line.begin.applyOffset(offset));
+			Plane plane{m_high.z, Dimensions::Z};
+			Point3D intersectionWithPlane = plane.intersection(line);
 			if(
 				intersectionWithPlane.x >= m_low.x && intersectionWithPlane.x <= m_high.x &&
 				intersectionWithPlane.y >= m_low.y && intersectionWithPlane.y <= m_high.y
@@ -175,11 +173,8 @@ Point3D Cuboid::intersectionPointForFace(const ParamaterizedLine& line, Facing6 
 		}
 		case Facing6::North:
 		{
-			Offset plane = Offset::create(m_high.y.get());
-			Offset delta = plane - Offset::create(line.begin.y.get());
-			auto offsetData = (line.slope * delta.get()).cast<OffsetWidth>();
-			Offset3D offset = Offset3D::create(offsetData[0], offsetData[1], offsetData[2]);
-			Point3D intersectionWithPlane = Point3D::create(line.begin.applyOffset(offset));
+			Plane plane{m_high.y, Dimensions::Y};
+			Point3D intersectionWithPlane = plane.intersection(line);
 			if(
 				intersectionWithPlane.x >= m_low.x && intersectionWithPlane.x <= m_high.x &&
 				intersectionWithPlane.z >= m_low.z && intersectionWithPlane.z <= m_high.z
@@ -190,11 +185,8 @@ Point3D Cuboid::intersectionPointForFace(const ParamaterizedLine& line, Facing6 
 		}
 		case Facing6::East:
 		{
-			Offset plane = Offset::create(m_high.x.get());
-			Offset delta = plane - Offset::create(line.begin.x.get());
-			auto offsetData = (line.slope * delta.get()).cast<OffsetWidth>();
-			Offset3D offset = Offset3D::create(offsetData[0], offsetData[1], offsetData[2]);
-			Point3D intersectionWithPlane = Point3D::create(line.begin.applyOffset(offset));
+			Plane plane{m_high.x, Dimensions::X};
+			Point3D intersectionWithPlane = plane.intersection(line);
 			if(
 				intersectionWithPlane.y >= m_low.y && intersectionWithPlane.y <= m_high.y &&
 				intersectionWithPlane.z >= m_low.z && intersectionWithPlane.z <= m_high.z
@@ -205,11 +197,8 @@ Point3D Cuboid::intersectionPointForFace(const ParamaterizedLine& line, Facing6 
 		}
 		case Facing6::Below:
 		{
-			Offset plane = Offset::create(m_low.z.get());
-			Offset delta = plane - Offset::create(line.begin.z.get());
-			auto offsetData = (line.slope * delta.get()).cast<OffsetWidth>();
-			Offset3D offset = Offset3D::create(offsetData[0], offsetData[1], offsetData[2]);
-			Point3D intersectionWithPlane = Point3D::create(line.begin.applyOffset(offset));
+			Plane plane{m_low.z, Dimensions::Z};
+			Point3D intersectionWithPlane = plane.intersection(line);
 			if(
 				intersectionWithPlane.x >= m_low.x && intersectionWithPlane.x <= m_high.x &&
 				intersectionWithPlane.y >= m_low.y && intersectionWithPlane.y <= m_high.y
@@ -220,11 +209,8 @@ Point3D Cuboid::intersectionPointForFace(const ParamaterizedLine& line, Facing6 
 		}
 		case Facing6::South:
 		{
-			Offset plane = Offset::create(m_low.y.get());
-			Offset delta = plane - Offset::create(line.begin.y.get());
-			auto offsetData = (line.slope * delta.get()).cast<OffsetWidth>();
-			Offset3D offset = Offset3D::create(offsetData[0], offsetData[1], offsetData[2]);
-			Point3D intersectionWithPlane = Point3D::create(line.begin.applyOffset(offset));
+			Plane plane{m_low.y, Dimensions::Y};
+			Point3D intersectionWithPlane = plane.intersection(line);
 			if(
 				intersectionWithPlane.x >= m_low.x && intersectionWithPlane.x <= m_high.x &&
 				intersectionWithPlane.z >= m_low.z && intersectionWithPlane.z <= m_high.z
@@ -235,11 +221,8 @@ Point3D Cuboid::intersectionPointForFace(const ParamaterizedLine& line, Facing6 
 		}
 		case Facing6::West:
 		{
-			Offset plane = Offset::create(m_low.x.get());
-			Offset delta = plane - Offset::create(line.begin.x.get());
-			auto offsetData = (line.slope * delta.get()).cast<OffsetWidth>();
-			Offset3D offset = Offset3D::create(offsetData[0], offsetData[1], offsetData[2]);
-			Point3D intersectionWithPlane = Point3D::create(line.begin.applyOffset(offset));
+			Plane plane{m_low.x, Dimensions::X};
+			Point3D intersectionWithPlane = plane.intersection(line);
 			if(
 				intersectionWithPlane.y >= m_low.y && intersectionWithPlane.y <= m_high.y &&
 				intersectionWithPlane.z >= m_low.z && intersectionWithPlane.z <= m_high.z
@@ -313,15 +296,16 @@ void Cuboid::rotateAroundPoint(Point3D point, Facing4 facing)
 	// Make a copy to normalize z;
 	Point3D copyOfPoint = point;
 	copyOfPoint.z = Distance::create(m_low.z.get());
-	Offset3D lowOffset = copyOfPoint.toOffset() - m_low;
+	Offset3D lowOffset = m_low.toOffset() - copyOfPoint.toOffset();
 	Offset3D newLow = copyOfPoint.offsetRotated(lowOffset, facing);
 	copyOfPoint.z = Distance::create(m_high.z.get());
-	Offset3D highOffset = copyOfPoint.toOffset() - m_high;
+	Offset3D highOffset = m_high.toOffset() - copyOfPoint.toOffset();
 	Offset3D newHigh = copyOfPoint.offsetRotated(highOffset, facing);
-	setFrom(newLow, newHigh);
+	setFrom(newHigh, newLow);
 }
 void Cuboid::setMaxZ(Distance distance)
 {
+	assert(distance >= m_low.z);
 	if(m_high.z > distance)
 		m_high.z = {distance.get()};
 }
@@ -337,7 +321,7 @@ void Cuboid::maybeExpand(Point3D other)
 }
 void Cuboid::inflate(Distance distance)
 {
-	m_high += distance;
+	m_high = m_high.addWithMaximum(distance);
 	m_low = m_low.subtractWithMinimum(distance);
 }
 void Cuboid::inflateHorizontal(Distance distance)
@@ -363,12 +347,12 @@ void Cuboid::inflateDirection(Facing6 facing, Distance distance)
 {
 	switch(facing)
 	{
-		case Facing6::Above: m_high.z = m_high.z + distance; break;
-		case Facing6::Below: m_high.z = m_high.z - distance; break;
-		case Facing6::North: m_high.y = m_high.y + distance; break;
-		case Facing6::South: m_high.y = m_high.y - distance; break;
-		case Facing6::East: m_high.x = m_high.x + distance; break;
-		case Facing6::West: m_high.x = m_high.x - distance; break;
+		case Facing6::East: m_high.x = m_high.x.addWithMaximum(distance); break;
+		case Facing6::West: m_low.x = m_low.x.subtractWithMinimum(distance); break;
+		case Facing6::North: m_high.y = m_high.y.addWithMaximum(distance); break;
+		case Facing6::South: m_low.y = m_low.y.subtractWithMinimum(distance); break;
+		case Facing6::Above: m_high.z = m_high.z.addWithMaximum(distance); break;
+		case Facing6::Below: m_low.z = m_low.z.subtractWithMinimum(distance); break;
 		default: std::unreachable();
 	}
 }
@@ -408,11 +392,11 @@ void Cuboid::maximizeDirection(Facing6 facing)
 	switch(facing)
 	{
 		case Facing6::Above: m_high.z = Distance::max(); break;
-		case Facing6::Below: m_high.z = Distance::min(); break;
+		case Facing6::Below: m_low.z = Distance::min(); break;
 		case Facing6::North: m_high.y = Distance::max(); break;
-		case Facing6::South: m_high.y = Distance::min(); break;
+		case Facing6::South: m_low.y = Distance::min(); break;
 		case Facing6::East: m_high.x = Distance::max(); break;
-		case Facing6::West: m_high.x = Distance::min(); break;
+		case Facing6::West: m_low.x = Distance::min(); break;
 		default: std::unreachable();
 	}
 }
@@ -525,19 +509,15 @@ bool Cuboid::overlapsWithSphere(const Sphere& sphere) const
 }
 bool Cuboid::overlapX(Cuboid other) const
 {
-	return m_low.x <= other.m_high.x && m_high.x >= other.m_high.x;
+	return m_low.x <= other.m_high.x && m_high.x >= other.m_low.x;
 }
 bool Cuboid::overlapY(Cuboid other) const
 {
-	return m_low.y <= other.m_high.y && m_high.y >= other.m_high.y;
+	return m_low.y <= other.m_high.y && m_high.y >= other.m_low.y;
 }
 bool Cuboid::overlapZ(Cuboid other) const
 {
-	return m_low.z <= other.m_high.z && m_high.z >= other.m_high.z;
-}
-int Cuboid::volume() const
-{
-	return sizeX().get() * sizeY().get() * sizeZ().get();
+	return m_low.z <= other.m_high.z && m_high.z >= other.m_low.z;
 }
 // static method
 Cuboid Cuboid::fromPoint(Point3D point)
@@ -548,31 +528,27 @@ Cuboid Cuboid::fromPointPair(Point3D a, Point3D b)
 {
 	return { {a.max(b)}, {a.min(b)} };
 }
-Cuboid fromPointSet(const SmallSet<Point3D>& set)
+Cuboid Cuboid::fromPointSet(const SmallSet<Point3D>& set)
 {
 	Point3DSet points = Point3DSet::fromPointSet(set);
 	return points.boundry();
 }
 Cuboid Cuboid::createCube(Point3D center, Distance width)
 {
-	return {{center + width.get()}, {center - width.get()}};
+	return {center.addWithMaximum(width), center.subtractWithMinimum(width)};
 }
-Cuboid Cuboid::create(const OffsetCuboid cuboid)
+Cuboid Cuboid::create(OffsetCuboid cuboid)
 {
-	assert((cuboid.m_low >= 0));
+	assert(!cuboid.hasAnyNegativeCoordinates());
 	return {Point3D(cuboid.m_high.toCoordinates().cast<DistanceWidth>()), Point3D(cuboid.m_low.toCoordinates().cast<DistanceWidth>())};
 }
 Cuboid Cuboid::create(Primitive primitive)
 {
-	return Cuboid::create(Point3D::create(primitive.data[0], primitive.data[1], primitive.data[2]), Point3D::create(primitive.data[3], primitive.data[4], primitive.data[5]));
-}
-bool Cuboid::operator==(Cuboid cuboid) const
-{
-	return m_low == cuboid.m_low && m_high == cuboid.m_high;
-}
-Point3D Cuboid::getCenter() const
-{
-	return (m_low + m_high) / 2;
+	return Cuboid
+	{
+		Point3D::create(primitive.data[0], primitive.data[1], primitive.data[2]),
+		Point3D::create(primitive.data[3], primitive.data[4], primitive.data[5])
+	};
 }
 Distance Cuboid::dimensionForFacing(Facing6 facing) const
 {
@@ -599,9 +575,9 @@ Facing6 Cuboid::getFacing6TwordsOtherCuboid(Cuboid other) const
 	if(other.m_low.z > m_high.z)
 		return Facing6::Above;
 	if(other.m_high.y < m_low.y)
-		return Facing6::North;
-	if(other.m_low.y > m_high.y)
 		return Facing6::South;
+	if(other.m_low.y > m_high.y)
+		return Facing6::North;
 	if(other.m_high.x < m_low.x)
 		return Facing6::West;
 	assert(other.m_low.x > m_high.x);
@@ -627,6 +603,7 @@ bool Cuboid::isTouchingFace(Cuboid cuboid) const
 }
 bool Cuboid::isTouchingFaceFromInside(Cuboid cuboid) const
 {
+	assert(contains(cuboid));
 	return
 		m_high.x == cuboid.m_high.x || m_low.x == cuboid.m_low.x ||
 		m_high.y == cuboid.m_high.y || m_low.y == cuboid.m_low.y ||
@@ -670,7 +647,7 @@ std::pair<Cuboid, Cuboid> Cuboid::getChildrenWhenSplitBelowCuboid(Cuboid cuboid)
 	splitLowest.clampLow(m_low);
 	std::pair<Cuboid, Cuboid> output;
 	// Split off group above.
-	if(m_high.z >= splitHighest.z)
+	if(m_high.z > splitHighest.z)
 		output.first = Cuboid(m_high, Point3D(m_low.x, m_low.y, splitHighest.z));
 	// Split off group below.
 	if (m_low.z < splitLowest.z)
@@ -772,7 +749,7 @@ Point3D Cuboid::furthestPointFrom(Cuboid other) const
 }
 Distance Cuboid::distanceTo(Cuboid other) const
 {
-	return nearestPointTo(other).distanceTo(*this);
+	return nearestPointTo(other).distanceTo(other);
 }
 Distance Cuboid::distanceTo(Point3D point) const
 {
@@ -788,31 +765,37 @@ std::pair<Cuboid, Cuboid> Cuboid::splitByLongestDimension() const
 		longest = sizeY();
 	}
 	if(sizeZ() > longest)
+	{
 		dimension = Dimensions::Z;
+		longest = sizeZ();
+	}
+	// There is no reason to call this on a small cuboid, and values less then 2 could overflow.
+	assert(longest > 6);
+	auto inflateSize = (longest / 2) - 1;
 	switch(dimension)
 	{
 		case Dimensions::X:
 		{
 			Cuboid highHalf = getFaceEast();
-			highHalf.inflateDirection(Facing6::West, longest / 2);
+			highHalf.inflateDirection(Facing6::West, inflateSize);
 			Cuboid lowHalf = getFaceWest();
-			highHalf.inflateDirection(Facing6::East, sizeX() - longest / 2);
+			lowHalf.inflateDirection(Facing6::East, sizeX() - inflateSize - 2);
 			return { highHalf, lowHalf };
 		}
 		case Dimensions::Y:
 		{
 			Cuboid highHalf = getFaceNorth();
-			highHalf.inflateDirection(Facing6::South, longest / 2);
+			highHalf.inflateDirection(Facing6::South, inflateSize);
 			Cuboid lowHalf = getFaceSouth();
-			highHalf.inflateDirection(Facing6::North, sizeX() - longest / 2);
+			lowHalf.inflateDirection(Facing6::North, sizeY() - inflateSize - 2);
 			return { highHalf, lowHalf };
 		}
 		case Dimensions::Z:
 		{
 			Cuboid highHalf = getFaceAbove();
-			highHalf.inflateDirection(Facing6::Below, longest / 2);
+			highHalf.inflateDirection(Facing6::Below, inflateSize);
 			Cuboid lowHalf = getFaceBelow();
-			highHalf.inflateDirection(Facing6::Above, sizeX() - longest / 2);
+			lowHalf.inflateDirection(Facing6::Above, sizeZ() - inflateSize - 2);
 			return { highHalf, lowHalf };
 		}
 		default:
@@ -853,8 +836,8 @@ Cuboid::ConstIterator& Cuboid::ConstIterator::ConstIterator::operator++()
 		m_current.x = m_start.x;
 		++m_current.y;
 	} else if (m_current.z < m_end.z) {
+		m_current.x = m_start.x;
 		m_current.y = m_start.y;
-		m_current.z = m_start.z;
 		++m_current.z;
 	}
 	else
@@ -882,11 +865,9 @@ Cuboid Cuboid::create(Point3D high, Point3D low)
 }
 std::strong_ordering Cuboid::operator<=>(Cuboid other) const
 {
-	if(m_high.x != other.m_high.x)
-		return m_high.x <=> other.m_high.x;
-	if(m_high.y != other.m_high.y)
-		return m_high.y <=> other.m_high.y;
-	return m_high.z <=> other.m_high.z;
+	if(m_high == other.m_high)
+		return m_low <=> other.m_low;
+	return m_high <=> other.m_high;
 }
 void CuboidSurfaceView::Iterator::setFace()
 {

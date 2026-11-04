@@ -225,7 +225,7 @@
 	"unitsOfAttackForcePerUnitOfStrength": 1,
 	"unitsOfCarryMassPerUnitOfStrength": 500,
 	"unitsOfVolumePerUnitOfCollisionVolume" : 4000,
-	"unitsOfMoveSpeedPerUnitOfAgility": 2.5,
+	"unitsOfMoveSpeedPerUnitOfAgility": 2,
 	"unitsOfWoundAreaPerUnitItemScaleFactor": 100,
 	"vehicleMassToCarryMassModifier": 0.1,
 	"visionRequestsReservationSize": 256,

@@ -12,7 +12,7 @@ bool Space::shape_canFitEverOrCurrentlyDynamic(const Point3D location, const Sha
 	if(!spaceBoundry.contains(toOccupyBoundry))
 		return false;
 	MapWithCuboidKeys<CollisionVolume> toOccupyWithVolume = Shape::getCuboidsOccupiedAtWithVolume(shape, *this, location, facing);
-	CuboidSet toOccupy = toOccupyWithVolume.makeCuboidSet();
+	CuboidSet toOccupy = toOccupyWithVolume.toCuboidSet();
 	toOccupy.maybeRemoveAll(occupied);
 	if(m_solid.batchQueryAny(toOccupy))
 		return false;
@@ -33,7 +33,7 @@ bool Space::shape_canFitEverOrCurrentlyStatic(const Point3D location, const Shap
 {
 	const Cuboid spaceBoundry = boundry();
 	MapWithCuboidKeys<CollisionVolume> toOccupyWithVolume = Shape::getCuboidsOccupiedAtWithVolume(shape, *this, location, facing);
-	CuboidSet toOccupy = toOccupyWithVolume.makeCuboidSet();
+	CuboidSet toOccupy = toOccupyWithVolume.toCuboidSet();
 	// Some piece of the shape is not in bounds.
 	if(!spaceBoundry.contains(toOccupy.boundry()))
 		return false;

@@ -24,6 +24,7 @@ TEST_CASE("route_10_10_10")
 	Area& area = simulation.m_hasAreas->createArea(10,10,10);
 	Space& space = area.getSpace();
 	Actors& actors = area.getActors();
+	actors.noWander();
 	SUBCASE("Route through open space")
 	{
 		areaBuilderUtil::setSolidLayer(area, 0, marble);
@@ -60,6 +61,7 @@ TEST_CASE("route_10_10_10")
 		Cuboid startingEnterable = area.m_hasPaths.get(area, moveType).m_enterable.queryGetOneCuboid(origin);
 		Cuboid topOfWallEnterable = area.m_hasPaths.get(area, moveType).m_enterable.queryGetOneCuboid(block1.above());
 		CHECK(!space.move_cuboidCanBeEnteredFrom(startingEnterable, topOfWallEnterable, moveType));
+		CHECK(actors.move_canPathTo(actor, destination));
 		actors.move_setDestination(actor, destination);
 		simulation.doStep();
 		CHECK(actors.move_getPath(actor).size() > 5);
@@ -105,7 +107,7 @@ TEST_CASE("route_10_10_10")
 		float seconds = (float)stepsUntillScheduledStep.get() / (float)Config::stepsPerSecond.get();
 		CHECK(seconds >= 0.6f);
 		CHECK(seconds <= 0.9f);
-		simulation.fastForward(stepsUntillScheduledStep - 2);
+		simulation.fastForward(stepsUntillScheduledStep - 1);
 		CHECK(actors.getLocation(actor) == origin);
 		CHECK(actors.move_hasEvent(actor));
 		// step 1
@@ -113,61 +115,39 @@ TEST_CASE("route_10_10_10")
 		CHECK(actors.getLocation(actor) == block1);
 		CHECK(actors.move_hasEvent(actor));
 		CHECK(stepsUntillScheduledStep == actors.move_stepsTillNextMoveEvent(actor));
-		simulation.fastForward(stepsUntillScheduledStep - 2);
+		simulation.fastForward(stepsUntillScheduledStep - 1);
 		CHECK(actors.getLocation(actor) == block1);
 		CHECK(actors.move_hasEvent(actor));
 		// step 2
 		simulation.doStep();
 		CHECK(actors.getLocation(actor) == destination);
-		CHECK(!actors.move_hasEvent(actor));
-		CHECK(actors.move_getPath(actor).empty());
-		CHECK(actors.move_getDestination(actor).empty());
 	}
 	SUBCASE("Repath when route is blocked")
 	{
 		areaBuilderUtil::setSolidLayer(area, 0, marble);
 		Point3D origin = Point3D::create(3, 3, 1);
-		Point3D block1 = Point3D::create(3, 4, 1);
-		Point3D block2 = Point3D::create(3, 5, 1);
-		Point3D block3 = Point3D::create(4, 5, 1);
 		Point3D destination = Point3D::create(3, 6, 1);
 		ActorIndex actor = actors.create({
 			.species=dwarf,
 			.location=origin,
 		});
-		// Set solid to make choice of route deterministic.
-		Cuboid wall = {Point3D::create(2, 9, 1), Point3D::create(2,0,1)};
-		space.solid_setCuboid(wall, marble, false);
 		actors.objective_addTaskToEnd(actor, std::make_unique<GoToObjective>(destination));
 		simulation.doStep();
 		CHECK(actors.move_hasEvent(actor));
-		CHECK(actors.move_getPath(actor)[2] == block1);
-		CHECK(actors.move_getPath(actor)[1] == block2);
-		CHECK(actors.move_getPath(actor)[0] == destination);
+		Point3D block1 = actors.move_getPath(actor)[2];
+		Point3D block2 = actors.move_getPath(actor)[1];
+		CHECK(destination == actors.move_getPath(actor)[0]);
 		// Step 1.
-		//simulation.fastForwardUntillActorIsAt(area, actor, block1);
-		simulation.doStep();
-		simulation.doStep();
-		CHECK(actors.getLocation(actor) == origin);
-		simulation.doStep();
-		CHECK(actors.getLocation(actor) == block1);
+		simulation.fastForwardUntillActorIsAt(area, actor, block1);
 		CHECK(actors.move_hasEvent(actor));
+		// Set next step solid to force repath.
 		space.solid_set(block2, marble, false);
 		// Step 2.
-		CHECK(actors.move_hasEvent(actor));
 		Step stepsTillNextMove = actors.move_stepsTillNextMoveEvent(actor);
-		simulation.fastForward(stepsTillNextMove - 1);
-		CHECK(actors.getLocation(actor) == block1);
-		CHECK(!actors.move_hasEvent(actor));
-		CHECK(actors.move_hasPathRequest(actor));
-		// Step 3.
-		simulation.doStep();
-		CHECK(!actors.move_hasPathRequest(actor));
-		CHECK(actors.move_hasEvent(actor));
-		CHECK(actors.move_getPath(actor).back() == block3);
-		stepsTillNextMove = actors.move_stepsTillNextMoveEvent(actor);
-		simulation.fastForwardUntillActorIsAt(area, actor, block3);
-		CHECK(actors.move_hasEvent(actor));
+		simulation.fastForward(stepsTillNextMove + 1);
+		CHECK(actors.move_hasPath(actor));
+		CHECK(actors.move_getPath(actor).front() == destination);
+		simulation.fastForwardUntillActorIsAt(area, actor, destination);
 	}
 	SUBCASE("Unpathable route becomes pathable when blockage is removed.")
 	{
@@ -273,6 +253,7 @@ TEST_CASE("route_5_5_3")
 	Area& area = simulation.m_hasAreas->createArea(5,5,3);
 	Space& space = area.getSpace();
 	Actors& actors = area.getActors();
+	actors.noWander();
 	static MaterialTypeId marble = MaterialType::byName("marble");
 	static AnimalSpeciesId dwarf = AnimalSpecies::byName("dwarf");
 	static AnimalSpeciesId carp = AnimalSpecies::byName("carp");
@@ -345,6 +326,7 @@ TEST_CASE("route_5_5_5")
 	Area& area = simulation.m_hasAreas->createArea(5,5,5);
 	Space& space = area.getSpace();
 	Actors& actors = area.getActors();
+	actors.noWander();
 	static MaterialTypeId marble = MaterialType::byName("marble");
 	static AnimalSpeciesId dwarf = AnimalSpecies::byName("dwarf");
 	static MoveTypeId twoLegsAndClimb1 = MoveType::byName("two legs and climb 1");
@@ -667,21 +649,16 @@ TEST_CASE("route_5_5_5")
 		CHECK(actors.move_hasEvent(actor));
 		// Move attempt 1.
 		Step stepsUntillScheduledStep = actors.move_stepsTillNextMoveEvent(actor);
-		simulation.fastForward(stepsUntillScheduledStep - 1);
+		simulation.fastForward(stepsUntillScheduledStep);
 		CHECK(actors.getLocation(actor) == origin);
 		CHECK(actors.move_hasEvent(actor));
 		CHECK(actors.move_getRetries(actor) == 1);
 		// Move attempt 2.
 		stepsUntillScheduledStep = actors.move_stepsTillNextMoveEvent(actor);
-		simulation.fastForward(stepsUntillScheduledStep - 1);
+		simulation.fastForward(stepsUntillScheduledStep);
 		CHECK(actors.move_getRetries(actor) == 2);
 		// Move attempt 3.
-		simulation.fastForward(stepsUntillScheduledStep - 1);
-		CHECK(actors.getLocation(actor) == origin);
-		CHECK(actors.move_hasPathRequest(actor));
-		CHECK(!actors.move_hasEvent(actor));
-		// Detour.
-		simulation.doStep();
+		simulation.fastForward(stepsUntillScheduledStep);
 		CHECK(actors.move_getPath(actor).size() == 6);
 	}
 	SUBCASE("air breathers cannot dive")

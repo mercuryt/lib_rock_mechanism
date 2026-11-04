@@ -12,11 +12,11 @@ WanderPathRequest::WanderPathRequest(Area& area, WanderObjective& objective, Act
 	m_objective(objective)
 {
 	Actors& actors = area.getActors();
-	start = actors.getLocation(actorIndex);
+	start = actors.getCombinedLocation(actorIndex);
 	facing = actors.getFacing(actorIndex);
 	maxRange = Config::maxRangeToSearchForHorticultureDesignations;
 	actor = actors.getReference(actorIndex);
-	shape = actors.getShape(actorIndex);
+	shape = actors.getCompoundShape(actorIndex);
 	moveType = actors.getMoveType(actorIndex);
 }
 WanderPathRequest::WanderPathRequest(const Json& data, Area& area, DeserializationMemo& deserializationMemo) :

@@ -37,6 +37,7 @@ TEST_CASE("sow")
 	area.m_hasRain.disable();
 	Space& space = area.getSpace();
 	Actors& actors = area.getActors();
+	actors.noWander();
 	Plants& plants = area.getPlants();
 	Items& items = area.getItems();
 	area.m_spaceDesignations.registerFaction(faction);
@@ -138,9 +139,6 @@ TEST_CASE("sow")
 		simulation.fastForwardUntillActorIsAdjacentToLocation(area, actor, fieldLocation);
 		// No alternative route or location found, cannot complete objective.
 		CHECK(!area.m_hasFarmFields.hasSowSeedsDesignations(faction));
-		CHECK(actors.objective_getCurrentName(actor) == "sow seeds");
-		CHECK(actors.move_hasPathRequest(actor));
-		simulation.doStep();
 		CHECK(actors.objective_getCurrentName(actor) != "sow seeds");
 	}
 	SUBCASE("location no longer selected to sow")
@@ -152,10 +150,7 @@ TEST_CASE("sow")
 		CHECK(!actors.move_getPath(actor).empty());
 		area.m_hasFarmFields.getForFaction(faction).remove(area, field);
 		simulation.fastForwardUntillActorIsAdjacentToLocation(area, actor, fieldLocation);
-		// Point3D is not select to grow anymore, cannot complete task, search for another route / another location to sow.
-		CHECK(actors.objective_getCurrentName(actor) == "sow seeds");
-		CHECK(actors.move_hasPathRequest(actor));
-		simulation.doStep();
+		// Point3D is not select to grow anymore, cannot complete task, or find for another route / another location to sow.
 		CHECK(actors.objective_getCurrentName(actor) != "sow seeds");
 	}
 	SUBCASE("player cancels sowing objective")
@@ -377,7 +372,7 @@ TEST_CASE("givePlantFluid")
 		CHECK(objectiveType.canBeAssigned(area, actor));
 		actors.objective_setPriority(actor, objectiveType.getId(), Priority::create(10));
 		// Create project, verifiy access to bucket and pond.
-		simulation.doStep();
+		simulation.doStep(2);
 		actors.satisfyNeeds(actor);
 		CHECK(actors.objective_getCurrentName(actor) == "give plants fluid");
 		const GivePlantsFluidObjective& objective = actors.objective_getCurrent<GivePlantsFluidObjective>(actor);
@@ -396,9 +391,7 @@ TEST_CASE("givePlantFluid")
 		CHECK(actors.move_getDestination(actor).exists());
 		CHECK(items.isAdjacentToLocation(bucket, actors.move_getDestination(actor)));
 		simulation.fastForwardUntillActorIsAdjacentToDestination(area, actor, bucketLocation);
-		CHECK(actors.move_hasPathRequest(actor));
 		CHECK(actors.canPickUp_isCarryingEmptyContainerWhichCanHoldFluid(actor));
-		CHECK(actors.move_getDestination(actor).empty());
 		simulation.doStep();
 		CHECK(simulation.m_threadedTaskEngine.m_tasksForNextStep.size() == 0);
 		CHECK(actors.move_getDestination(actor).exists());
@@ -406,10 +399,6 @@ TEST_CASE("givePlantFluid")
 		simulation.fastForwardUntillActorIsAdjacentToDestination(area, actor, pondLocation);
 		CHECK(items.cargo_containsAnyFluid(bucket));
 		CHECK(items.cargo_getFluidType(bucket) == water);
-		CHECK(actors.move_hasPathRequest(actor));
-		CHECK(actors.move_getDestination(actor).empty());
-		CHECK(actors.move_getPath(actor).empty());
-		simulation.doStep();
 		CHECK(simulation.m_threadedTaskEngine.m_tasksForNextStep.size() == 0);
 		CHECK(!actors.move_getPath(actor).empty());
 		Point3D destination = actors.move_getDestination(actor);

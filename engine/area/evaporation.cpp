@@ -15,8 +15,8 @@ void AreaHasEvaporation::execute(Area& area)
 			for(FluidGroupId fluidGroupId : fluidGroups)
 			{
 				FluidGroup& fluidGroup = area.m_hasFluidGroups.byId(fluidGroupId);
-				int64_t pointsOnSurface = fluidGroup.countPointsOnSurface(area);
-				int64_t toRemove = std::min(int64_t(pointsOnSurface * rate), 1L);
+				PointVolume pointsOnSurface = fluidGroup.countPointsOnSurface(area);
+				int64_t toRemove = std::min((int64_t)(pointsOnSurface.get() * rate), 1L);
 				fluidGroup.removeFluid(area, toRemove);
 			}
 	}

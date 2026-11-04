@@ -10,14 +10,14 @@ int RTreeBooleanLowZOnly::Node::getLeafVolume() const
 {
 	int output = 0;
 	for(auto i = ArrayIndex::create(0); i < m_leafEnd; ++i)
-		output += m_cuboids[i.get()].volume();
+		output += m_cuboids[i.get()].volume().get();
 	return output;
 }
 int RTreeBooleanLowZOnly::Node::getNodeVolume() const
 {
 	int output = 0;
 	for(auto i = m_childBegin; i < nodeSize; ++i)
-		output += m_cuboids[i.get()].volume();
+		output += m_cuboids[i.get()].volume().get();
 	return output;
 }
 void RTreeBooleanLowZOnly::Node::updateChildIndex(const Index& oldIndex, const Index& newIndex)
@@ -131,22 +131,22 @@ std::string RTreeBooleanLowZOnly::Node::toS()
 std::tuple<Cuboid, RTreeBooleanLowZOnly::ArrayIndex, RTreeBooleanLowZOnly::ArrayIndex> RTreeBooleanLowZOnly::findPairWithLeastNewVolumeWhenExtended(const CuboidArray<nodeSize + 1>& cuboids) const
 {
 	// May be negitive because resulting cuboids may intersect.
-	int resultEmptySpace = INT32_MAX;
-	int resultSize = INT32_MAX;
+	PointVolume resultEmptySpace = PointVolume::max();
+	PointVolume resultSize = PointVolume::min();
 	std::tuple<Cuboid, ArrayIndex, ArrayIndex> output;
-	const auto endInner = nodeSize + 1;
+	auto endInner = nodeSize + 1;
 	// Skip the final iteration of the outer loop, it would be redundant.
-	const auto endOuter = nodeSize;
+	auto endOuter = nodeSize;
 	for(ArrayIndex firstResultIndex = ArrayIndex::create(0); firstResultIndex < endOuter; ++firstResultIndex)
 	{
 		for(ArrayIndex secondResultIndex = firstResultIndex + 1; secondResultIndex < endInner; ++secondResultIndex)
 		{
-			const Cuboid firstCuboid = cuboids[firstResultIndex.get()];
-			const Cuboid secondCuboid = cuboids[secondResultIndex.get()];
+			Cuboid firstCuboid = cuboids[firstResultIndex.get()];
+			Cuboid secondCuboid = cuboids[secondResultIndex.get()];
 			Cuboid sum = firstCuboid;
 			sum.maybeExpand(secondCuboid);
-			const int size = sum.volume();
-			int emptySpace = size - (firstCuboid.volume() + secondCuboid.volume());
+			auto size = sum.volume();
+			auto emptySpace = sum.volume() - firstCuboid.volume() + secondCuboid.volume().get();
 			// If empty space is equal hen prefer the smaller result.
 			// TODO: This may be counter productive.
 			if(resultEmptySpace > emptySpace || (resultEmptySpace == emptySpace && resultSize > size))

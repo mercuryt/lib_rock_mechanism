@@ -18,7 +18,7 @@ void Space::temperature_freeze(const CuboidSet& cuboids, const FluidTypeId fluid
 	{
 		FluidGroup& group = m_area.m_hasFluidGroups.byId(id);
 		CuboidSet toFreeze = group.m_occupied.intersection(cuboids);
-		int64_t fluidVolume = (group.m_volume * toFreeze.volume()) / group.m_occupied.volume();
+		int64_t fluidVolume = (group.m_volume * toFreeze.volume().get()) / group.m_occupied.volume().get();
 		m_fluid.removeWithCondition(toFreeze, [fluidType](FluidData fluid) { return fluid.type == fluidType; });
 		group.m_volume -= fluidVolume;
 		Distance zLevel = toFreeze.boundry().m_low.z;
@@ -26,8 +26,8 @@ void Space::temperature_freeze(const CuboidSet& cuboids, const FluidTypeId fluid
 		while(fluidVolume > 0 && zLevel < m_sizeZ)
 		{
 			CuboidSet zSlice = toFreeze.slicedAtZ(zLevel);
-			int64_t zSliceVolume = zSlice.volume();
-			int64_t zSliceCapacity = zSliceVolume * Config::maxPointVolume.get();
+			PointVolume zSliceVolume = zSlice.volume();
+			int64_t zSliceCapacity = zSliceVolume.get() * Config::maxPointVolume.get();
 			int64_t volumeOfItemsWithFluidType{0};
 			SmallSet<ItemIndex> itemsInZSlice = m_items.queryAllWithCondition(zSlice, [materialType, &items](ItemIndex item){
 				// TODO: It would be strange if a large object was destroyed by the freezing of a small fluid group.
@@ -52,8 +52,8 @@ void Space::temperature_freeze(const CuboidSet& cuboids, const FluidTypeId fluid
 				int64_t numberOfChunks = fluidVolume / chunkVolume;
 				fluidVolume -= numberOfChunks * chunkVolume;
 				int64_t volumeTurnedIntoPile = fluidVolume; // Pile full displacement is 1.
-				Quantity chunksPerPoint = {(QuantityWidth)std::max(1L, numberOfChunks / zSliceVolume)};
-				Quantity pilePerPoint = {(QuantityWidth)std::max(1L, volumeTurnedIntoPile / zSliceVolume)};
+				Quantity chunksPerPoint = {(QuantityWidth)std::max(1L, numberOfChunks / zSliceVolume.get())};
+				Quantity pilePerPoint = {(QuantityWidth)std::max(1L, volumeTurnedIntoPile / zSliceVolume.get())};
 				for(Cuboid cuboid : zSlice)
 					for(Point3D point : cuboid)
 					{
@@ -91,7 +91,7 @@ void Space::temperature_meltSolid(const CuboidSet& cuboids, const MaterialTypeId
 		return;
 	solid_setNotAll(toMelt);
 	FluidTypeId fluidType = MaterialType::getMeltsInto(materialType);
-	fluid_add(toMelt, Config::maxPointVolume.get() * toMelt.volume(), fluidType);
+	fluid_add(toMelt, Config::maxPointVolume.get() * toMelt.volume().get(), fluidType);
 }
 void Space::temperature_meltFeatures(const CuboidSet& cuboids, const MaterialTypeId materialType)
 {
@@ -99,7 +99,7 @@ void Space::temperature_meltFeatures(const CuboidSet& cuboids, const MaterialTyp
 	auto condition = [&](PointFeature feature) { return feature.materialType == materialType; };
 	CuboidSet toMelt = m_features.queryGetAllCuboidsWithCondition(cuboids, condition);
 	pointFeature_removeAllWithCondition(cuboids, condition);
-	fluid_add(cuboids, Config::Physics::volumeOfFluidToGenerateWhenAPointFeatureMelts.get() * toMelt.volume(), fluidType);
+	fluid_add(cuboids, Config::Physics::volumeOfFluidToGenerateWhenAPointFeatureMelts.get() * toMelt.volume().get(), fluidType);
 }
 void Space::temperature_meltItems(const CuboidSet& cuboids, const MaterialTypeId materialType)
 {
@@ -115,9 +115,9 @@ void Space::temperature_meltItems(const CuboidSet& cuboids, const MaterialTypeId
 	{
 		ItemIndex item = ref.getIndex(items.m_referenceData);
 		CuboidSet occupied = items.getOccupied(item);
-		const CollisionVolume volume = Shape::getTotalCollisionVolume(items.getShape(item)) / occupied.volume();
-		for(const Cuboid cuboid : occupied)
-			for(const Point3D point : cuboid)
+		CollisionVolume volume = Shape::getTotalCollisionVolume(items.getShape(item)) / occupied.volume().get();
+		for(Cuboid cuboid : occupied)
+			for(Point3D point : cuboid)
 				volumeMelted.getOrInsert(point, {0}) += volume;
 		items.remove(item);
 	}
@@ -125,7 +125,7 @@ void Space::temperature_meltItems(const CuboidSet& cuboids, const MaterialTypeId
 		// TODO:(optimization) do this by cuboids rather then by points.
 		fluid_add(CuboidSet::create(point), volume.get(), fluidType);
 }
-const Temperature Space::temperature_getAmbient(const Point3D point) const
+const Temperature Space::temperature_getAmbient(Point3D point) const
 {
 	if(!m_exposedToSky.check(point))
 	{
@@ -136,7 +136,7 @@ const Temperature Space::temperature_getAmbient(const Point3D point) const
 	}
 	return m_area.m_hasTemperature.m_ambiant;
 }
-Temperature Space::temperature_getDailyAverageAmbient(const Point3D point) const
+Temperature Space::temperature_getDailyAverageAmbient(Point3D point) const
 {
 	if(!m_exposedToSky.check(point))
 	{
@@ -147,11 +147,11 @@ Temperature Space::temperature_getDailyAverageAmbient(const Point3D point) const
 	}
 	return m_area.m_hasTemperature.getDailyAverageAmbientSurfaceTemperature(m_area);
 }
-Temperature Space::temperature_get(const Point3D point) const
+Temperature Space::temperature_get(Point3D point) const
 {
 	return m_area.m_hasTemperature.get(m_area, point);
 }
-bool Space::temperature_transmits(const Point3D point) const
+bool Space::temperature_transmits(Point3D point) const
 {
 	if(solid_isAny(point))
 		return false;
@@ -169,10 +169,10 @@ bool Space::temperature_transmits(const Point3D point) const
 CuboidSet Space::temperature_queryTransmitsCuboidsIntersection(const CuboidSet& cuboids) const
 {
 	CuboidSet output = cuboids;
-	m_solid.queryForEachCuboid(cuboids, [&](const Cuboid solidCuboid){
+	m_solid.queryForEachCuboid(cuboids, [&](Cuboid solidCuboid){
 		output.maybeRemove(solidCuboid);
 	});
-	m_features.queryForEachWithCuboids(output, [&](const Cuboid featureCuboid, const PointFeature feature){
+	m_features.queryForEachWithCuboids(output, [&](Cuboid featureCuboid, const PointFeature feature){
 		if(feature.isClosed())
 			output.maybeRemove(featureCuboid);
 		else

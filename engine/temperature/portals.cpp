@@ -39,9 +39,9 @@ CuboidSet AreaHasPortalsBetweenOutSideAndInside::getAffectedArea(const Area& are
 		absoluteDelta.effectDistanceAmbiant() - 1,
 		Config::Physics::rangeOfInfluenceForPortalsBetweenOutsideAndInside
 	).get();
-	int maxVolume = std::min(
-		(DistanceWidth)std::pow((float)(maxRange * 2), 3.f),
-		(DistanceWidth)(Config::Physics::maxVolumeOfInfluenceForPortalsBetweenOutsideAndInside.get() * cuboid.volume())
+	int64_t maxVolume = std::min(
+		(int64_t)std::pow((float)(maxRange * 2), 3.f),
+		((int64_t)Config::Physics::maxVolumeOfInfluenceForPortalsBetweenOutsideAndInside.get() * cuboid.volume().get())
 	);
 	auto query = [&](const Cuboid queryCuboid) -> CuboidSet {
 		CuboidSet output = CuboidSet::create(queryCuboid);

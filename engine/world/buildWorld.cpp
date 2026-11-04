@@ -53,9 +53,9 @@ void BuildWorld::makeAttractors()
 void BuildWorld::makeLand()
 {
 	Cuboid above = m_world->m_boundry.getFaceAbove();
-	int64_t areaToCover = above.volume();
-	int64_t areaCovered{0};
-	int64_t areaToCoverBroadPhase = areaToCover * Config::World::areaToCoverBroadPhaseWorldGen;
+	PointVolume areaToCover = above.volume();
+	PointVolume areaCovered{0};
+	PointVolume areaToCoverBroadPhase = areaToCover * Config::World::areaToCoverBroadPhaseWorldGen;
 	CuboidSet toCover{above.toSet()};
 	while(areaCovered < areaToCoverBroadPhase)
 	{
@@ -106,7 +106,7 @@ void BuildWorld::makeLakes()
 {
 	Random& random = *m_random;
 	CuboidSet candidates = m_world->m_smallRivers.allCuboids();
-	int count = (float)candidates.volume() * m_paramaters.riverFractionToMakeSmallLakes;
+	int count = (float)candidates.volume().get() * m_paramaters.riverFractionToMakeSmallLakes;
 	while(count != 0)
 	{
 		Point3D lake = random.getInCuboidSet(candidates);

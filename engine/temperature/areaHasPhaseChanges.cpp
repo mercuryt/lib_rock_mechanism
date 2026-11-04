@@ -20,7 +20,7 @@ void AreaHasPhaseChanges::doMelt(Area& area, MaterialTypeId materialType, Cuboid
 	Random& random = area.m_simulation.m_random;
 	Space& space = area.getSpace();
 	Items& items = area.getItems();
-	int64_t volumeToMelt = std::max(1, (int)(cuboidSet.volume() * Config::Physics::unitsOfFluidToMeltPerPointVolume));
+	int64_t volumeToMelt = std::max(1L, (int64_t)(cuboidSet.volume().get() * Config::Physics::unitsOfFluidToMeltPerPointVolume));
 	FluidTypeId fluidType = MaterialType::getMeltsInto(materialType);
 	for(int i{0}; i < volumeToMelt; ++i)
 	{
@@ -84,7 +84,7 @@ void AreaHasPhaseChanges::doFreeze(Area& area, FluidTypeId fluidType, CuboidSet 
 	Random& random = area.m_simulation.m_random;
 	Space& space = area.getSpace();
 	Items& items = area.getItems();
-	int64_t volumeToFreeze = std::max(1, (int)(cuboidSet.volume() * Config::Physics::unitsOfFluidToFreezePerPointVolume));
+	int64_t volumeToFreeze = std::max(1L, (int64_t)(cuboidSet.volume().get() * Config::Physics::unitsOfFluidToFreezePerPointVolume));
 	MaterialTypeId materialType = FluidType::getFreezesInto(fluidType);
 	for(int i{0}; i < volumeToFreeze; ++i)
 	{

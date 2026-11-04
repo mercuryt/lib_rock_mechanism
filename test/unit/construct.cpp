@@ -32,6 +32,7 @@ TEST_CASE("construct")
 	area.m_hasRain.disable();
 	Space& space = area.getSpace();
 	Actors& actors = area.getActors();
+	actors.noWander();
 	Items& items = area.getItems();
 	areaBuilderUtil::setSolidLayers(area, 0, 1, marble);
 	FactionId faction = simulation.createFaction("Tower Of Power");
@@ -95,7 +96,7 @@ TEST_CASE("construct")
 			.returnPath = false
 		})));
 		// Search for accessable project, activete project and reserve all required.
-		simulation.doStep();
+		simulation.doStep(2);
 		CHECK(actors.project_get(dwarf1) == &project);
 		CHECK(project.reservationsComplete());
 		CHECK(project.hasTryToHaulThreadedTask());
@@ -119,12 +120,9 @@ TEST_CASE("construct")
 		CHECK(!actors.canPickUp_exists(dwarf1));
 		CHECK(project.hasTryToHaulThreadedTask());
 		CHECK(projectWorker.haulSubproject == nullptr);
-		// Create haulSubproject.
+		// Create haulSubproject and path to second item.
 		simulation.doStep();
 		CHECK(projectWorker.haulSubproject != nullptr);
-		CHECK(actors.move_hasPathRequest(dwarf1));
-		// Path to the second item.
-		simulation.doStep();
 		CHECK(actors.objective_getCurrentName(dwarf1) == "construct");
 		CHECK(!actors.move_hasPathRequest(dwarf1));
 		CHECK(actors.move_getDestination(dwarf1).exists());
@@ -136,12 +134,9 @@ TEST_CASE("construct")
 		simulation.fastForwardUntillActorIsAtDestination(area, dwarf1, actors.move_getDestination(dwarf1));
 		CHECK(project.getToPickup().size() == 1);
 		CHECK(!actors.canPickUp_exists(dwarf1));
-		// Create haulSubproject.
+		// Create haulSubproject and path to the third item.
 		simulation.doStep();
 		CHECK(projectWorker.haulSubproject != nullptr);
-		CHECK(actors.move_hasPathRequest(dwarf1));
-		// Path to the third item.
-		simulation.doStep();
 		CHECK(actors.objective_getCurrentName(dwarf1) == "construct");
 		CHECK(!actors.move_hasPathRequest(dwarf1));
 		CHECK(actors.move_getDestination(dwarf1).exists());
@@ -179,7 +174,7 @@ TEST_CASE("construct")
 		ConstructProject& project1 = area.m_hasConstructionDesignations.getProject(faction, wallLocation1);
 		ConstructProject& project2 = area.m_hasConstructionDesignations.getProject(faction, wallLocation2);
 		// Find project to join, activate and reserve.
-		simulation.doStep();
+		simulation.doStep(2);
 		CHECK(project1.reservationsComplete());
 		simulation.fastForwardUntillPredicate([&]()->bool { return project1.deliveriesComplete(); });
 		simulation.fastForwardUntillPredicate([&]()->bool { return space.solid_isAny(wallLocation1); }, 180);
@@ -234,7 +229,7 @@ TEST_CASE("construct")
 		// Activate a project with one dwarf and reserve all required, the other dwarf fails to validate their project due to tools being reserved.
 		// The project which was reserved becomes project1 (if not already) and the other becomes project2.
 		// The dwarf which reserved becosem dwarf1 and the other becomes dwarf2.
-		simulation.doStep();
+		simulation.doStep(2);
 		if(project2->reservationsComplete())
 		{
 			std::swap(project1, project2);
@@ -251,21 +246,18 @@ TEST_CASE("construct")
 		CHECK(project2->getWorkers().empty());
 		CHECK(!project1->hasCandidate(dwarf1));
 		CHECK(project2->hasCandidate(dwarf2));
-		// Select a haul strategy and create a subproject for dwarf1, dwarf2 tries again to activate project2, this time failing to find required unreserved items and activating prohibition on the project at the objective instance.
+		// Select a haul strategy and create a subproject for dwarf1, dwarf2 tries again to activate project2, this time failing to find required unreserved items and activating prohibition on the project at the objective instance. dwarf2 then finds project1.
 		simulation.doStep();
 		CHECK(!actors.objective_getCurrent<ConstructObjective>(dwarf2).getProjectWhichActorCanJoinAt(area, Cuboid{wallLocation2, wallLocation2},  dwarf2));
 		const ProjectWorker& projectWorker1 = project1->getProjectWorkerFor(dwarf1Ref);
 		CHECK(projectWorker1.haulSubproject != nullptr);
 		CHECK(project1->getWorkers().size() == 1);
-		CHECK(!project2->hasCandidate(dwarf2));
-		CHECK(!actors.project_exists(dwarf2));
-		// Find a path for dwarf1, dwarf2 seeks project to join, and finds project1.
-		simulation.doStep();
-		CHECK(actors.move_getDestination(dwarf1) .exists());
+		CHECK(actors.move_hasPath(dwarf1));
 		CHECK(actors.project_get(dwarf1) == project1);
 		CHECK(area.m_hasConstructionDesignations.contains(faction, wallLocation1));
 		CHECK(area.m_hasConstructionDesignations.contains(faction, wallLocation2));
-		CHECK(project1->getWorkers().contains(dwarf2Ref));
+		simulation.doStep();
+		CHECK(project1->getWorkers().size() == 2);
 		// Build first wall segment.
 		simulation.fastForwardUntillPredicate([&]()->bool { return space.solid_isAny(wallLocation1); }, 90);
 		CHECK(!area.m_hasConstructionDesignations.contains(faction, wallLocation1));
@@ -299,14 +291,14 @@ TEST_CASE("construct")
 		actors.objective_setPriority(dwarf1, constructObjectiveType.getId(), Priority::create(100));;
 		ConstructProject& project = area.m_hasConstructionDesignations.getProject(faction, stairsLocation);
 		// Search for project and find stairs and reserve all required items.
-		simulation.doStep();
+		simulation.doStep(2);
 		CHECK(project.reservationsComplete());
 		// Select a haul strategy.
 		simulation.doStep();
 		CHECK(project.getProjectWorkerFor(dwarf1Ref).haulSubproject != nullptr);
 		// Find a path.
 		simulation.doStep();
-		CHECK(actors.move_getDestination(dwarf1) .exists());
+		CHECK(actors.move_getDestination(dwarf1).exists());
 		std::function<bool()> predicate = [&]() { return space.pointFeature_contains(stairsLocation, PointFeatureTypeId::Stairs); };
 		simulation.fastForwardUntillPredicate(predicate, 180);
 		CHECK(space.pointFeature_contains(stairsLocation, PointFeatureTypeId::Stairs));

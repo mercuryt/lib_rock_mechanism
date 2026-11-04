@@ -14,17 +14,17 @@ RTreeArrayIndex RTreeData<T, config_, nullPrimitive>::Node::offsetFor(const RTre
 	return output;
 }
 template<Sortable T, RTreeDataConfig config_, T::Primitive nullPrimitive>
-int RTreeData<T, config_, nullPrimitive>::Node::getLeafVolume() const
+PointVolume RTreeData<T, config_, nullPrimitive>::Node::getLeafVolume() const
 {
-	int output = 0;
+	PointVolume output{0};
 	for(auto i = RTreeArrayIndex::create(0); i < m_leafEnd; ++i)
 		output += m_cuboids[i.get()].volume();
 	return output;
 }
 template<Sortable T, RTreeDataConfig config_, T::Primitive nullPrimitive>
-int RTreeData<T, config_, nullPrimitive>::Node::getNodeVolume() const
+PointVolume RTreeData<T, config_, nullPrimitive>::Node::getNodeVolume() const
 {
-	int output = 0;
+	PointVolume output{0};
 	for(auto i = m_childBegin; i < nodeSize; ++i)
 		output += m_cuboids[i.get()].volume();
 	return output;
@@ -355,22 +355,22 @@ template<Sortable T, RTreeDataConfig config_, T::Primitive nullPrimitive>
 std::tuple<Cuboid, RTreeArrayIndex, RTreeArrayIndex> RTreeData<T, config_, nullPrimitive>::findPairWithLeastNewVolumeWhenExtended(const CuboidArray<nodeSize + 1>& cuboids) const
 {
 	// May be negitive because resulting cuboids may intersect.
-	int resultEmptySpace = INT32_MAX;
-	int resultSize = INT32_MAX;
+	PointVolume resultEmptySpace = PointVolume::max();
+	PointVolume resultSize =  PointVolume::max();
 	std::tuple<Cuboid, RTreeArrayIndex, RTreeArrayIndex> output;
-	const auto endInner = nodeSize + 1;
+	auto endInner = nodeSize + 1;
 	// Skip the final iteration of the outer loop, it would be redundant.
-	const auto endOuter = nodeSize;
+	auto endOuter = nodeSize;
 	for(RTreeArrayIndex firstResultIndex = RTreeArrayIndex::create(0); firstResultIndex < endOuter; ++firstResultIndex)
 	{
 		for(RTreeArrayIndex secondResultIndex = firstResultIndex + 1; secondResultIndex < endInner; ++secondResultIndex)
 		{
-			const Cuboid firstCuboid = cuboids[firstResultIndex.get()];
-			const Cuboid secondCuboid = cuboids[secondResultIndex.get()];
+			Cuboid firstCuboid = cuboids[firstResultIndex.get()];
+			Cuboid secondCuboid = cuboids[secondResultIndex.get()];
 			Cuboid sum = firstCuboid;
 			sum.maybeExpand(secondCuboid);
-			const int size = sum.volume();
-			int emptySpace = size - (firstCuboid.volume() + secondCuboid.volume());
+			PointVolume size = sum.volume();
+			PointVolume emptySpace = size - (firstCuboid.volume() + secondCuboid.volume());
 			// If empty space is equal then prefer the smaller result.
 			// TODO: This may be counter productive.
 			if(resultEmptySpace > emptySpace || (resultEmptySpace == emptySpace && resultSize > size))
@@ -1292,23 +1292,23 @@ Cuboid RTreeData<T, config_, nullPrimitive>::queryPointCuboid(int x, int y, int 
 	return result.front();
 }
 template<Sortable T, RTreeDataConfig config_, T::Primitive nullPrimitive>
-int RTreeData<T, config_, nullPrimitive>::totalNodeVolume() const
+PointVolumeWidth RTreeData<T, config_, nullPrimitive>::totalNodeVolume() const
 {
-	int output{0};
+	PointVolumeWidth output{0};
 	const auto end = m_nodes.size();
 	for(RTreeNodeIndex index{0}; index < end; ++index)
 		if(!m_emptySlots.contains(index))
-			output += m_nodes[index].getNodeVolume();
+			output += m_nodes[index].getNodeVolume().get();
 	return output;
 }
 template<Sortable T, RTreeDataConfig config_, T::Primitive nullPrimitive>
-int RTreeData<T, config_, nullPrimitive>::totalLeafVolume() const
+PointVolumeWidth RTreeData<T, config_, nullPrimitive>::totalLeafVolume() const
 {
-	int output = 0;
+	PointVolumeWidth output = 0;
 	const auto end = m_nodes.size();
 	for(RTreeNodeIndex index{0}; index < end; ++index)
 		if(!m_emptySlots.contains(index))
-			output += m_nodes[index].getLeafVolume();
+			output += m_nodes[index].getLeafVolume().get();
 	return output;
 }
 template<Sortable T, RTreeDataConfig config_, T::Primitive nullPrimitive>

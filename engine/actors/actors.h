@@ -149,6 +149,9 @@ class Actors final : public Portables<Actors, ActorIndex, ActorReferenceIndex, t
 	// Is piloting current m_isOnDeckOf
 	StrongBitSet<ActorIndex> m_isPilot;
 	void moveIndex(ActorIndex oldIndex, ActorIndex newIndex);
+#ifdef Debug
+	bool m_noWander = false;
+#endif
 public:
 	Actors(Area& area);
 	void load(const Json& data);
@@ -349,7 +352,7 @@ public:
 	[[nodiscard]] const Attack& combat_getAttackForCombatScoreDifference(ActorIndex index, const CombatScore scoreDifference) const;
 	[[nodiscard]] const Attack& combat_getNonLethalAttackForCombatScoreDifference(ActorIndex index, CombatScore scoreDifference) const;
 	[[nodiscard]] float combat_getQualityModifier(ActorIndex index, Quality quality) const;
-	[[nodiscard]] bool combat_positionIsValid(ActorIndex index, Point3D point, const DistanceFractional attackRangeSquared) const;
+	[[nodiscard]] bool combat_positionIsValid(ActorIndex index, Point3D point, DistanceSquared attackRangeSquared) const;
 	[[nodiscard]] AttackTypeId combat_getRangedAttackType(ActorIndex index, ItemIndex weapon) const;
 	[[nodiscard]] CuboidSet combat_makeMalicePoints(ActorIndex index) const;
 	[[nodiscard]] Step combat_getCoolDown(ActorIndex index, const Attack& attack) const;
@@ -718,6 +721,7 @@ public:
 	// For debugging.
 	void log(ActorIndex index) const;
 	void satisfyNeeds(ActorIndex index);
+	void noWander(); // To be used in tests to prevent accidentally getting to the right place.
 	friend class MoveEvent;
 	friend class AttackCoolDownEvent;
 	friend class SupressedNeed;
@@ -762,7 +766,7 @@ public:
 class GetIntoAttackPositionPathRequest final : public PathRequest
 {
 	ActorReference target;
-	DistanceFractional attackRangeSquared;
+	DistanceSquared attackRangeSquared;
 	Distance attackRangeInteger;
 public:
 	GetIntoAttackPositionPathRequest(Area& area, ActorIndex attacker, ActorIndex target, DistanceFractional attackRangeFractional);

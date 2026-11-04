@@ -77,7 +77,7 @@ void AreaHasRain::doStep()
 		Space& space = m_area.getSpace();
 		CuboidSet topLevel = CuboidSet::create(space.boundry().getFaceAbove());
 		space.solid_removeAllFrom(topLevel);
-		int64_t volume = topLevel.volume();
+		int64_t volume = topLevel.volume().get();
 		space.fluid_add(topLevel, volume, m_currentlyRainingFluidType);
 	}
 }

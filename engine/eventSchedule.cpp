@@ -49,7 +49,7 @@ void EventSchedule::unschedule(ScheduledEvent& scheduledEvent)
 }
 void EventSchedule::doStep(const Step stepNumber)
 {
-	if(m_data.begin()->first > stepNumber)
+	if(m_data.empty() || m_data.begin()->first > stepNumber)
 		return;
 	assert(m_data.begin()->first == stepNumber);
 	for(std::unique_ptr<ScheduledEvent>& scheduledEvent : m_data.begin()->second)

@@ -20,7 +20,7 @@ struct ItemTypeParamaters final
 	std::unique_ptr<ConstructedShape> constructedShape = nullptr;
 	std::vector<MaterialCategoryTypeId> materialTypeCategories = {};
 	std::string name;
-	std::array<int, 3> craftLocationOffset = {};
+	Offset3D craftLocationOffset = {0,0,0};
 	ShapeId shape;
 	MoveTypeId moveType;
 	Force motiveForce = Force::create(0);
@@ -57,7 +57,7 @@ class ItemType final
 	StrongVector<std::unique_ptr<ConstructedShape>, ItemTypeId> m_constructedShape;
 	StrongVector<std::vector<MaterialCategoryTypeId>, ItemTypeId> m_solidCategories;
 	StrongVector<std::string, ItemTypeId> m_name;
-	StrongVector<std::array<int, 3>, ItemTypeId> m_craftLocationOffset;
+	StrongVector<Offset3D, ItemTypeId> m_craftLocationOffset;
 	StrongVector<ShapeId, ItemTypeId> m_shape;
 	StrongVector<MoveTypeId, ItemTypeId> m_moveType;
 	StrongVector<FluidTypeId, ItemTypeId> m_edibleForDrinkersOf;
@@ -93,7 +93,7 @@ public:
 	[[nodiscard]] static const std::unique_ptr<ConstructedShape>& getConstructedShape(const ItemTypeId id);
 	[[nodiscard]] static std::vector<MaterialCategoryTypeId>& getMaterialTypeCategories(const ItemTypeId id);
 	[[nodiscard]] static std::string& getName(const ItemTypeId id);
-	[[nodiscard]] static std::array<int, 3>& getCraftLocationOffset(const ItemTypeId id);
+	[[nodiscard]] static Offset3D getCraftLocationOffset(const ItemTypeId id);
 	[[nodiscard]] static ShapeId getShape(const ItemTypeId id);
 	[[nodiscard]] static MoveTypeId getMoveType(const ItemTypeId id);
 	[[nodiscard]] static FluidTypeId getEdibleForDrinkersOf(const ItemTypeId id);

@@ -20,6 +20,7 @@ TEST_CASE("leadAndFollow")
 	area.m_hasRain.disable();
 	Space& space = area.getSpace();
 	Actors& actors = area.getActors();
+	actors.noWander();
 	areaBuilderUtil::setSolidLayer(area, 0, marble);
 	SUBCASE("two dwarves")
 	{
@@ -179,13 +180,12 @@ TEST_CASE("leadAndFollow")
 		Point3D firstStep = actors.move_getPath(dwarf1).back();
 		space.solid_set(firstStep, marble, false);
 		Step stepsTillMoveEvent = actors.move_stepsTillNextMoveEvent(dwarf1);
-		//TODO: why minus 1? is steps till next move event wrong?
-		simulation.fastForward(stepsTillMoveEvent - 1);
+		simulation.fastForward(stepsTillMoveEvent);
 		//Because troll1 is blocked neither dwarf1 or troll1 have moved.
 		CHECK(actors.getLocation(dwarf1) == origin1);
 		CHECK(actors.getLocation(troll1) == origin2);
 		CHECK(actors.move_getRetries(dwarf1) == 0);
-		CHECK(!actors.move_hasEvent(dwarf1));
-		CHECK(actors.move_hasPathRequest(dwarf1));
+		CHECK(actors.move_hasEvent(dwarf1));
+		CHECK(actors.move_hasPath(dwarf1));
 	}
 }

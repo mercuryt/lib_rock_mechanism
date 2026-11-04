@@ -67,9 +67,10 @@ void Space::item_disperseAll(Point3D point)
 	if(itemsInPoint.empty())
 		return;
 	SmallSet<Point3D> points;
-	for(Point3D otherIndex : getDirectlyAdjacentOnSameZLevelOnly(point))
-		if(!solid_isAny(otherIndex))
-			points.insert(otherIndex);
+	for(Cuboid cuboid  : getDirectlyAdjacentOnSameZLevelOnly(point))
+		for(Point3D otherIndex : cuboid)
+			if(!solid_isAny(otherIndex))
+				points.insert(otherIndex);
 	auto copy = itemsInPoint;
 	Items& items = m_area.getItems();
 	for(auto item : copy)

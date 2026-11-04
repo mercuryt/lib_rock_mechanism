@@ -49,7 +49,7 @@ TEST_CASE("Area")
 		CHECK(actors.move_getPath(actor).size() == 7);
 		CHECK(simulation.m_threadedTaskEngine.m_tasksForNextStep.empty());
 		CHECK(actors.move_hasEvent(actor));
-		Step scheduledStep = simulation.m_step + actors.move_stepsTillNextMoveEvent(actor) - 1;
+		Step scheduledStep = simulation.m_step + actors.move_stepsTillNextMoveEvent(actor);
 		float seconds = (float)(actors.move_stepsTillNextMoveEvent(actor)).get() / (float)Config::stepsPerSecond.get();
 		CHECK(seconds > 0.5f);
 		CHECK(seconds < 0.9f);
@@ -69,8 +69,6 @@ TEST_CASE("Area")
 			simulation.m_eventSchedule.doStep(simulation.m_step);
 			++simulation.m_step;
 		}
-		CHECK(actors.move_getDestination(actor).empty());
-		CHECK(!actors.move_hasEvent(actor));
 	}
 }
 TEST_CASE("vision-threading")

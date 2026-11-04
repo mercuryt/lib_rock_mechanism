@@ -6,10 +6,15 @@ template<typename T, typename CuboidType, typename CuboidSetType>
 void MapWithCuboidKeysBase<T, CuboidType, CuboidSetType>::insertOrMerge(CuboidType cuboid, const T& value)
 {
 	for(auto& [existingCuboid, existingValue] : data)
-		if (existingValue == value && cuboid.isTouching(existingCuboid) && cuboid.canMerge(existingCuboid))
+		if (existingValue == value && existingCuboid != cuboid)
 		{
-			existingCuboid.maybeExpand(cuboid);
-			return;
+			if(existingCuboid == cuboid)
+				return;
+			if(cuboid.isTouching(existingCuboid) && cuboid.canMerge(existingCuboid))
+			{
+				existingCuboid.maybeExpand(cuboid);
+				return;
+			}
 		}
 	data.insert({cuboid, value});
 }
@@ -29,7 +34,6 @@ template<typename T, typename CuboidType, typename CuboidSetType>
 void MapWithCuboidKeysBase<T, CuboidType, CuboidSetType>::maybeRemove(CuboidType cuboid)
 {
 	auto copy = data;
-	copy.reserve(data.size());
 	data.clear();
 	for(auto& [existingCuboid, existingValue] : copy)
 	{
@@ -53,12 +57,99 @@ void MapWithCuboidKeysBase<T, CuboidType, CuboidSetType>::clear() { data.clear()
 template<typename T, typename CuboidType, typename CuboidSetType>
 void MapWithCuboidKeysBase<T, CuboidType, CuboidSetType>::sort()
 {
-	data.sort([&](const Pair& a, const Pair& b){ return a.first.getCenter().hilbertNumber() < b.first.getCenter().hilbertNumber(); });
+	data.sort([](const Pair& a, const Pair& b){ return a.first == b.first ? a.second < b.second : a.first < b.first; });
 }
 template<typename T, typename CuboidType, typename CuboidSetType>
-T& MapWithCuboidKeysBase<T, CuboidType, CuboidSetType>::operator[](CuboidType cuboid) { auto found = find(cuboid); assert(found != data.end()); return found->second; }
+void MapWithCuboidKeysBase<T, CuboidType, CuboidSetType>::maybeAddOrInsert(const This& other) requires AddableSubtractable<T>
+{
+	This copy = other;
+	while(!copy.empty())
+	{
+		This leftoverChunks;
+		for(auto [otherKey, otherValue] : copy)
+		{
+			bool handled = false;
+			const auto end = data.end();
+			for(auto iter = data.begin(); iter != end; ++iter)
+			{
+				CuboidType key = iter->first;
+				T value = iter->second;
+				if(key.intersects(otherKey))
+				{
+					// Intersection is summed, remainder is added to leftovers.
+					for(CuboidType fragment : otherKey.getChildrenWhenSplitBy(key))
+						leftoverChunks.insert(fragment, otherValue);
+					if(key == otherKey)
+						iter->second += otherValue;
+					else
+					{
+						CuboidType intersection = key.intersection(otherKey);
+						auto fragments = key.getChildrenWhenSplitBy(intersection);
+						data.erase(iter);
+						for(CuboidType fragmentKey : fragments)
+							insertOrMerge(fragmentKey, value);
+						insertOrMerge(intersection, otherValue + value);
+					}
+					handled = true;
+					break;
+				}
+			}
+			if(!handled)
+				// No intersection, insert normally.
+				insertOrMerge(otherKey, otherValue);
+		}
+		copy = std::move(leftoverChunks);
+	}
+}
 template<typename T, typename CuboidType, typename CuboidSetType>
-MapWithCuboidKeysBase<T, CuboidType, CuboidSetType>::Iterator MapWithCuboidKeysBase<T, CuboidType, CuboidSetType>::find(CuboidType cuboid) { return std::ranges::find(data.m_data, cuboid, &std::pair<CuboidType, T>::first); }
+void MapWithCuboidKeysBase<T, CuboidType, CuboidSetType>::maybeSubtractOrRemove(const This& other) requires AddableSubtractable<T>
+{
+	This copy = other;
+	while(!copy.empty())
+	{
+		This leftoverChunks;
+		for(auto [otherKey, otherValue] : copy)
+		{
+			const auto end = data.end();
+			for(auto iter = data.begin(); iter != end; ++iter)
+			{
+				CuboidType key = iter->first;
+				T value = iter->second;
+				if(key.intersects(otherKey))
+				{
+					assert(value >= otherValue);
+					// Intersection is subtracted, remainder is added to leftovers.
+					for(CuboidType fragment : otherKey.getChildrenWhenSplitBy(key))
+						leftoverChunks.insert(fragment, otherValue);
+					CuboidType intersection = key.intersection(otherKey);
+					auto fragments = key.getChildrenWhenSplitBy(intersection);
+					data.erase(iter);
+					for(CuboidType fragmentKey : fragments)
+						insertOrMerge(fragmentKey, value);
+					if(otherValue != value)
+						insertOrMerge(intersection, value - otherValue);
+					break;
+				}
+			}
+		}
+		copy = std::move(leftoverChunks);
+	}
+}
+template<typename T, typename CuboidType, typename CuboidSetType>
+T& MapWithCuboidKeysBase<T, CuboidType, CuboidSetType>::operator[](CuboidType cuboid)
+{
+	auto found = find(cuboid); assert(found != data.end()); return found->second;
+}
+template<typename T, typename CuboidType, typename CuboidSetType>
+MapWithCuboidKeysBase<T, CuboidType, CuboidSetType>::Iterator MapWithCuboidKeysBase<T, CuboidType, CuboidSetType>::find(CuboidType cuboid)
+{
+	return std::ranges::find(data.m_data, cuboid, &std::pair<CuboidType, T>::first);
+}
+template<typename T, typename CuboidType, typename CuboidSetType>
+MapWithCuboidKeysBase<T, CuboidType, CuboidSetType>::Iterator MapWithCuboidKeysBase<T, CuboidType, CuboidSetType>::query(PointType point)
+{
+	return std::ranges::find_if(data.m_data, [point](const auto& pair){ return pair.first.contains(point); });
+}
 template<typename T, typename CuboidType, typename CuboidSetType>
 CuboidType MapWithCuboidKeysBase<T, CuboidType, CuboidSetType>::boundry() const
 {
@@ -73,7 +164,7 @@ CuboidType MapWithCuboidKeysBase<T, CuboidType, CuboidSetType>::boundry() const
 	return {high, low};
 }
 template<typename T, typename CuboidType, typename CuboidSetType>
-CuboidSetType MapWithCuboidKeysBase<T, CuboidType, CuboidSetType>::getCuboids() const
+CuboidSetType MapWithCuboidKeysBase<T, CuboidType, CuboidSetType>::toCuboidSet() const
 {
 	CuboidSetType output;
 	output.reserve(data.size());
@@ -98,18 +189,9 @@ bool MapWithCuboidKeysBase<T, CuboidType, CuboidSetType>::contains(Offset3D poin
 	return false;
 }
 template<typename T, typename CuboidType, typename CuboidSetType>
-CuboidSetType MapWithCuboidKeysBase<T, CuboidType, CuboidSetType>::makeCuboidSet() const
+PointVolume MapWithCuboidKeysBase<T, CuboidType, CuboidSetType>::volume() const
 {
-	CuboidSetType output;
-	output.reserve(data.size());
-	for(const auto& [cuboid, value] : data)
-		output.add(cuboid);
-	return output;
-}
-template<typename T, typename CuboidType, typename CuboidSetType>
-Quantity MapWithCuboidKeysBase<T, CuboidType, CuboidSetType>::volume() const
-{
-	Quantity output{0};
+	PointVolume output{0};
 	for(const auto& pair : data)
 		output += pair.first.volume();
 	return output;
@@ -133,6 +215,19 @@ std::string MapWithCuboidKeysBase<T, CuboidType, CuboidSetType>::toS() const
 	return output;
 }
 template<typename T>
+void MapWithOffsetCuboidKeys<T>::rotate2D(Facing4 facing)
+{
+	for(auto& [key, value] : this->data)
+		key.rotate2D(facing);
+}
+template<typename T>
+MapWithOffsetCuboidKeys<T>MapWithOffsetCuboidKeys<T>::rotated2D(Facing4 facing) const
+{
+	auto output = *this;
+	output.rotate2D(facing);
+	return output;
+}
+template<typename T>
 MapWithOffsetCuboidKeys<T> MapWithOffsetCuboidKeys<T>::applyOffset(Offset3D offset) const
 {
 	auto output = *this;
@@ -147,8 +242,8 @@ MapWithOffsetCuboidKeys<T> MapWithOffsetCuboidKeys<T>::shiftAndRotateAndRemoveIn
 	for(const auto& [cuboid, value] : this->data)
 	{
 		OffsetCuboid shifted = cuboid;
-		shifted.shift(offset, {1});
 		shifted.rotate2D(previousRotation, newRotation);
+		shifted.shift(offset, {1});
 		output.insert({shifted, value});
 	}
 	for(const auto& [cuboid, value] : this->data)

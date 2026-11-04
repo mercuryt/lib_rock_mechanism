@@ -120,9 +120,9 @@ public:
 	[[nodiscard]] Distance getGroundLevel(Distance x, Distance y) const;
 	// TODO: Return limited set.
 	[[nodiscard]] Cuboid getAdjacentWithEdgeAndCornerAdjacent(Point3D point) const;
-	[[nodiscard]] SmallSet<Point3D> getDirectlyAdjacent(Point3D point) const;
-	[[nodiscard]] SmallSet<Point3D> getAdjacentWithEdgeAndCornerAdjacentExceptDirectlyAboveAndBelow(Point3D point) const;
-	[[nodiscard]] SmallSet<Point3D> getDirectlyAdjacentOnSameZLevelOnly(Point3D point) const;
+	[[nodiscard]] Cuboid getDirectlyAdjacent(Point3D point) const;
+	[[nodiscard]] CuboidSet getAdjacentWithEdgeAndCornerAdjacentExceptDirectlyAboveAndBelow(Point3D point) const;
+	[[nodiscard]] CuboidSet getDirectlyAdjacentOnSameZLevelOnly(Point3D point) const;
 	[[nodiscard]] Cuboid getAdjacentWithEdgeOnSameZLevelOnly(Point3D point) const;
 	// getNthAdjacent is not const because the point offsets are created and cached.
 	[[nodiscard]] SmallSet<Point3D> getNthAdjacent(Point3D point, Distance distance);

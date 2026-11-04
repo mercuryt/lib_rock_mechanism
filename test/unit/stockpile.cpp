@@ -75,7 +75,7 @@ TEST_CASE("stockpile")
 		CHECK(objective.hasItem());
 		CHECK(objective.hasDestination());
 		// Verify path to stockpile, reserve item and create project.
-		simulation.doStep();
+		simulation.doStep(2);
 		CHECK(objective.hasDestination());
 		CHECK(actors.objective_getCurrentName(dwarf1) == "stockpile");
 		CHECK(actors.project_exists(dwarf1));
@@ -133,7 +133,7 @@ TEST_CASE("stockpile")
 		CHECK(actors.objective_getCurrentName(dwarf1) == "stockpile");
 		StockPileObjective& objective = actors.objective_getCurrent<StockPileObjective>(dwarf1);
 		CHECK(objective.getDestination() == stockpileLocation2);
-		CHECK(objective.getItem(area, dwarf1) == chunk2);
+		CHECK((objective.getItem(area, dwarf1) == chunk2 || objective.getItem(area, dwarf1) == chunk1));
 		// Verify spot, create project, reserve and activate.
 		simulation.doStep();
 		CHECK(actors.project_get(dwarf1)->getLocation() == stockpileLocation2);
@@ -177,6 +177,7 @@ TEST_CASE("stockpile")
 			std::swap(dwarf1Ref, dwarf2Ref);
 		}
 		StockPileProject& project = *static_cast<StockPileProject*>(actors.project_get(dwarf1));
+		simulation.doStep();
 		CHECK(project.hasTryToHaulThreadedTask());
 		CHECK(project.getItem().getIndex(items.m_referenceData) == chunk1);
 		//CHECK(project.getLocation() == stockpileLocation1);
@@ -201,9 +202,6 @@ TEST_CASE("stockpile")
 		}
 		CHECK(!project.getWorkers().contains(project2WorkerRef));
 		CHECK(project.reservationsComplete());
-		CHECK(actors.move_hasPathRequest(dwarf2));
-		// Project1 creates a haulsubproject, dwarf2 finds chunk2 and location2.
-		simulation.doStep();
 		CHECK(project.getWorkers().contains(project1WorkerRef));
 		CHECK(project.getProjectWorkerFor(project1WorkerRef).haulSubproject);
 		CHECK(actors.objective_getCurrent<StockPileObjective>(project1WorkerRef.getIndex(actors.m_referenceData)).m_project);

@@ -61,8 +61,8 @@ class RTreeData
 		[[nodiscard]] RTreeArrayIndex offsetFor(const RTreeNodeIndex index) const;
 		[[nodiscard]] RTreeArrayIndex offsetOfFirstChild() const { return m_childBegin; }
 		[[nodiscard]] bool empty() const { return unusedCapacity() == nodeSize; }
-		[[nodiscard]] int getLeafVolume() const;
-		[[nodiscard]] int getNodeVolume() const;
+		[[nodiscard]] PointVolume getLeafVolume() const;
+		[[nodiscard]] PointVolume getNodeVolume() const;
 		[[nodiscard]] Json toJson() const;
 		[[nodiscard]] bool containsLeaf(const Cuboid cuboid, const T& value) const;
 		[[nodiscard]] bool hasChildren() const ;
@@ -1042,7 +1042,7 @@ public:
 	{
 		return queryGetAll(shape).size();
 	}
-	[[nodiscard]] int queryIntersectionVolume(const auto& shape) const
+	[[nodiscard]] PointVolume queryIntersectionVolume(const auto& shape) const
 	{
 		return queryGetIntersection(shape).volume();
 	}
@@ -1167,8 +1167,8 @@ public:
 	GDB_CALLABLE bool queryPoint(int x, int y, int z, const T& value) const;
 	GDB_CALLABLE int queryPointCount(int x, int y, int z) const;
 	GDB_CALLABLE Cuboid queryPointCuboid(int x, int y, int z) const;
-	GDB_CALLABLE int totalLeafVolume() const;
-	GDB_CALLABLE int totalNodeVolume() const;
+	GDB_CALLABLE PointVolumeWidth totalLeafVolume() const;
+	GDB_CALLABLE PointVolumeWidth totalNodeVolume() const;
 	GDB_CALLABLE void assertAllLeafsAreUnique() const;
 	[[nodiscard]] static GDB_CALLABLE int getNodeSize();
 	GDB_CALLABLE std::string toS(int x, int y, int z) const;

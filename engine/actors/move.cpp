@@ -516,8 +516,7 @@ SmallSet<Point3D> Actors::move_makePathTo(ActorIndex index, const Point3D destin
 }
 Step Actors::move_stepsTillNextMoveEvent(ActorIndex index) const
 {
-	// Add 1 because we increment step number at the end of the step.
-	return Step::create(1) + m_moveEvent.getStep(index) - m_area.m_simulation.m_step;
+	return m_moveEvent.getStep(index) - m_area.m_simulation.m_step;
 }
 bool Actors::move_canPathTo(ActorIndex index, const Point3D destination)
 {

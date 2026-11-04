@@ -31,7 +31,7 @@ void Actors::location_setStatic(ActorIndex index, const Point3D location, const 
 	assert(m_occupiedWithVolume[index].empty());
 	m_occupiedWithVolume[index] = Shape::getCuboidsOccupiedAtWithVolume(m_shape[index], space, location, facing);
 	space.actor_recordStatic(m_occupiedWithVolume[index], index);
-	m_occupied[index] = m_occupiedWithVolume[index].getCuboids();
+	m_occupied[index] = m_occupiedWithVolume[index].toCuboidSet();
 	// Record in vision facade if has location and can currently see.
 	vision_maybeUpdateLocation(index, location);
 	// TODO: redundant with location_clear also calling getReference.
@@ -60,7 +60,7 @@ void Actors::location_setDynamic(ActorIndex index, const Point3D location, const
 	assert(m_occupiedWithVolume[index].empty());
 	m_occupiedWithVolume[index] = Shape::getCuboidsOccupiedAtWithVolume(m_shape[index], space, location, facing);
 	space.actor_recordDynamic(m_occupiedWithVolume[index], index);
-	m_occupied[index] = m_occupiedWithVolume[index].getCuboids();
+	m_occupied[index] = m_occupiedWithVolume[index].toCuboidSet();
 	// Record in vision facade if has location and can currently see.
 	vision_maybeUpdateLocation(index, location);
 	// TODO: redundant with location_clear also calling getReference.

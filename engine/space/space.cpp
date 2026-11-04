@@ -95,63 +95,28 @@ Cuboid Space::getAdjacentWithEdgeAndCornerAdjacent(Point3D point) const
 	Cuboid output = {point + 1, point.subtractWithMinimum()};
 	return output.intersection(boundry());
 }
-SmallSet<Point3D> Space::getDirectlyAdjacent(Point3D point) const
+Cuboid Space::getDirectlyAdjacent(Point3D point) const
 {
-	assert(boundry().contains(point));
-	SmallSet<Point3D> output;
-	if(point.x != 0)
-		output.insert(point.west());
-	if(point.y != 0)
-		output.insert(point.south());
-	if(point.z != 0)
-		output.insert(point.below());
-	if(point.x != m_sizeX - 1)
-		output.insert(point.east());
-	if(point.y != m_sizeY - 1)
-		output.insert(point.north());
-	if(point.z != m_sizeZ - 1)
-		output.insert(point.above());
+	return point.inflated().intersection(boundry());
+}
+CuboidSet Space::getAdjacentWithEdgeAndCornerAdjacentExceptDirectlyAboveAndBelow(Point3D point) const
+{
+	CuboidSet output = point.inflated().toSet();
+	output.maybeRemove(point.above());
+	output.maybeRemove(point.below());
 	return output;
 }
-SmallSet<Point3D> Space::getAdjacentWithEdgeAndCornerAdjacentExceptDirectlyAboveAndBelow(Point3D point) const
+CuboidSet Space::getDirectlyAdjacentOnSameZLevelOnly(Point3D point) const
 {
-	SmallSet<Point3D> output;
-	output.reserve(24);
-	Cuboid cuboid = {point + 1, point.subtractWithMinimum()};
-	cuboid = cuboid.intersection(boundry());
-	for(Point3D adjacent : cuboid)
-		if(adjacent.x != point.x || adjacent.y != point.x)
-			output.insert(adjacent);
-	return output;
-}
-SmallSet<Point3D> Space::getDirectlyAdjacentOnSameZLevelOnly(Point3D point) const
-{
-	SmallSet<Point3D> output;
-	output.reserve(4);
+	CuboidSet output = point.toSet();
 	if(point.x != 0)
-	{
-		Point3D copy = point;
-		copy.x = point.x - 1;
-		output.insert(copy);
-	}
+		output.add(point.west());
 	if(point.x != m_sizeX - 1)
-	{
-		Point3D copy = point;
-		copy.x = point.x + 1;
-		output.insert(copy);
-	}
+		output.add(point.east());
 	if(point.y != 0)
-	{
-		Point3D copy = point;
-		copy.y = point.y - 1;
-		output.insert(copy);
-	}
+		output.add(point.south());
 	if(point.y != m_sizeY - 1)
-	{
-		Point3D copy = point;
-		copy.y = point.y + 1;
-		output.insert(copy);
-	}
+		output.add(point.north());
 	return output;
 }
 Cuboid Space::getAdjacentWithEdgeOnSameZLevelOnly(Point3D point) const
@@ -324,17 +289,11 @@ bool Space::canSeeThroughFrom(Point3D point, Point3D otherPoint) const
 	if(z == otherZ)
 		return true;
 	// looking up.
-	if(z > otherZ)
-	{
-		if(!canSeeThroughFloor({point, point}))
+	if(z > otherZ && !canSeeThroughFloor({point, point}))
 			return false;
-	}
 	// looking down.
-	if(z < otherZ)
-	{
-		if(!canSeeThroughFloor({otherPoint, otherPoint}))
+	if(z < otherZ && !canSeeThroughFloor({otherPoint, otherPoint}))
 			return false;
-	}
 	return true;
 }
 bool Space::isSupport(Point3D point) const
@@ -345,16 +304,10 @@ bool Space::isExposedToSky(Point3D point) const
 {
 	return m_exposedToSky.check(point);
 }
-bool Space::isEdge(Point3D point) const
-{
-	// TODO: assumes lower bound is 0.
-	return
-		point.x == 0 || point.y == 0 || point.z == 0 ||
-		point.x == m_sizeX - 1 || point.y == m_sizeY - 1 || point.z == m_sizeZ - 1;
-}
+bool Space::isEdge(Point3D point) const { return isEdge({point, point}); }
 bool Space::isEdge(Cuboid cuboid) const
 {
-	return isEdge(cuboid.m_high) || isEdge(cuboid.m_low);
+	return boundry().isTouchingFaceFromInside(cuboid);
 }
 bool Space::hasLineOfSightTo(Point3D point, Point3D other) const
 {

@@ -100,7 +100,7 @@ public:
 	[[nodiscard]] bool empty() const;
 	[[nodiscard]] bool exists() const;
 	[[nodiscard]] int size() const;
-	[[nodiscard]] int64_t volume() const;
+	[[nodiscard]] PointVolume volume() const;
 	[[nodiscard]] bool contains(const Point3D point) const;
 	[[nodiscard]] bool contains(const Offset3D point) const;
 	[[nodiscard]] bool contains(CuboidType cuboid) const;
@@ -154,12 +154,11 @@ public:
 	[[nodiscard]] CuboidSetType adjacentRecursive(CuboidType shape) const;
 	[[nodiscard]] CuboidSetType adjacentRecursive(PointType shape) const;
 	[[nodiscard]] bool isContiguous() const;
-	[[nodiscard]] CuboidSetType getContainedWhichTouchesFromInside(CuboidType shape) const;
 	[[nodiscard]] bool isEqual(const CuboidSetType& other) const;
 	[[nodiscard]] int countIf(auto&& condition) const
 	{
 		int output = 0;
-		for(const Cuboid cuboid : m_cuboids)
+		for(const CuboidType cuboid : m_cuboids)
 			output += cuboid.countIf(condition);
 		return output;
 	}

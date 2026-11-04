@@ -30,7 +30,7 @@ void BuildArea::makeUnderFluidSurfaceArea()
 {
 	Space& space = m_area->getSpace();
 	Cuboid toFill = space.boundry();
-	space.fluid_add(toFill.toSet(), toFill.volume() * Config::maxPointVolume.get(), m_world.m_fluid.queryGetOne(m_area->m_location));
+	space.fluid_add(toFill.toSet(), toFill.volume().get() * Config::maxPointVolume.get(), m_world.m_fluid.queryGetOne(m_area->m_location));
 	// TODO: fish and seafloor.
 }
 void BuildArea::makeFluidSurfaceArea()
@@ -39,7 +39,7 @@ void BuildArea::makeFluidSurfaceArea()
 	Cuboid boundry = space.boundry();
 	Cuboid toFill = boundry;
 	toFill.m_high.z = boundry.sizeZ() * Config::World::ratioOfSurfaceToTotalAreaHeight;
-	space.fluid_add(toFill.toSet(), toFill.volume() * Config::maxPointVolume.get(), m_world.m_fluid.queryGetOne(m_area->m_location));
+	space.fluid_add(toFill.toSet(), toFill.volume().get() * Config::maxPointVolume.get(), m_world.m_fluid.queryGetOne(m_area->m_location));
 	// TODO: fish and birds.
 }
 void BuildArea::makeTerrestrialArea()
@@ -114,9 +114,9 @@ void BuildArea::makeSurface()
 {
 	Space& space = m_area->getSpace();
 	Cuboid areaBoundry = space.boundry();
-	int64_t spaceToFill{areaBoundry.sizeX().get() * areaBoundry.sizeY().get()};
-	int64_t filledSpace{0};
-	int64_t spaceToFillBroadPhase = spaceToFill * Config::World::fractionOfHeightmapToGenerateBroadPhase;
+	PointVolume spaceToFill{areaBoundry.sizeX().get() * areaBoundry.sizeY().get()};
+	PointVolume filledSpace{0};
+	PointVolume spaceToFillBroadPhase = spaceToFill * Config::World::fractionOfHeightmapToGenerateBroadPhase;
 	Random& random = m_area->m_simulation.m_random;
 	// Filled surface extends to the top and bottom, it is used to make surface pretend to be 2d.
 	CuboidSet filledSurface;
@@ -205,7 +205,7 @@ void BuildArea::makeLava()
 		return;
 	Cuboid cuboid  = m_area->getSpace().boundry();
 	cuboid.m_high.z = m_endBedrockDepth - 1;
-	m_area->getSpace().fluid_add(cuboid.toSet(), Config::maxPointVolume.get() * cuboid.volume(), FluidType::byName("lava"));
+	m_area->getSpace().fluid_add(cuboid.toSet(), Config::maxPointVolume.get() * cuboid.volume().get(), FluidType::byName("lava"));
 }
 std::array<int64_t, 8> BuildArea::makeAdjacentFluidSources() const
 {
@@ -314,7 +314,7 @@ void BuildArea::maybeMakeSmallRiversAndLakes()
 	m_world.m_solid.removeAll(toRemove);
 	static FluidTypeId water = FluidType::byName("water");
 	Space& space = m_area->getSpace();
-	space.fluid_add(toFill, toFill.volume() * Config::maxPointVolume.get(), water);
+	space.fluid_add(toFill, toFill.volume().get() * Config::maxPointVolume.get(), water);
 	// Add fluid sources.
 	CuboidSet seeds;
 	for(int i{0}; i < 8; ++i)
@@ -460,7 +460,7 @@ void BuildArea::smooth(float factor)
 				space.solid_removeAllFrom(candidates);
 				if(candidates.empty())
 					continue;
-				int toSkipRemaining = std::max(candidates.volume() * (1 - factor), 1.f);
+				int toSkipRemaining = std::max(candidates.volume().get() * (1 - factor), 1.f);
 				while(toSkipRemaining != 0 && !candidates.empty())
 				{
 					candidates.remove(random.getInCuboidSet(candidates));

@@ -298,10 +298,11 @@ Point3D longRangePath::getAccessableDestination(const Cuboid cuboid, const Cuboi
 		// Check destination condition in adjacent loop rather then here because the starting positions can never be destinations: they would have already been found when checking the previous cuboid or params.start.
 		Cuboid adjacent = current.inflated({1}).intersection(cuboid);
 		CuboidSet adjacentFiltered = CuboidSet::create(adjacent);
+		// Remove any point which has been closed from all facings.
 		closedList.removeFrom(adjacentFiltered);
 		adjacentFiltered.maybeRemove(current);
-		for(const Cuboid adjacentCuboid : adjacentFiltered)
-			for(const Point3D adjacentPoint : adjacentCuboid)
+		for(Cuboid adjacentCuboid : adjacentFiltered)
+			for(Point3D adjacentPoint : adjacentCuboid)
 			{
 				assert(cuboid.contains(adjacentPoint));
 				Facing4 facing = current.getFacingTwords(adjacentPoint);

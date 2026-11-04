@@ -347,7 +347,7 @@ float Actors::combat_getQualityModifier(ActorIndex, Quality quality) const
 	int adjusted = (int)quality.get() - (int)Config::averageItemQuality.get();
 	return 1.f + (adjusted * Config::itemQualityCombatModifier);
 }
-bool Actors::combat_positionIsValid(ActorIndex target, Point3D point, DistanceFractional attackRangeSquared) const
+bool Actors::combat_positionIsValid(ActorIndex target, Point3D point, DistanceSquared attackRangeSquared) const
 {
 	if(getOccupied(target).contains(point))
 		return true;
@@ -409,7 +409,7 @@ AttackCoolDownEvent::AttackCoolDownEvent(Area& area, ActorIndex actor, Step dura
 	ScheduledEvent(area.m_simulation, duration, start), m_actor(actor) { }
 
 GetIntoAttackPositionPathRequest::GetIntoAttackPositionPathRequest(Area& area, ActorIndex attacker, ActorIndex targetIndex, DistanceFractional attackRangeFractional) :
-	attackRangeSquared(attackRangeFractional * attackRangeFractional),
+	attackRangeSquared(attackRangeFractional.toSquaredInt()),
 	attackRangeInteger(Distance::create(std::ceil(attackRangeFractional.get())))
 {
 	Actors& actors = area.getActors();
@@ -428,7 +428,7 @@ GetIntoAttackPositionPathRequest::GetIntoAttackPositionPathRequest(Area& area, A
 GetIntoAttackPositionPathRequest::GetIntoAttackPositionPathRequest(const Json& data, Area& area) :
 	PathRequest(data, area),
 	target(data["target"], area.getActors().m_referenceData),
-	attackRangeSquared(data["attackRangeSquared"].get<DistanceFractional>())
+	attackRangeSquared(data["attackRangeSquared"].get<DistanceSquared>())
 { }
 PathResult GetIntoAttackPositionPathRequest::readStep(Area& area, const AreaHasPathsForMoveType& hasPaths)
 {

@@ -1065,6 +1065,12 @@ void Actors::satisfyNeeds(ActorIndex index)
 	if(m_mustEat[index]->getMassFoodRequested() != 0)
 		m_mustEat[index]->eat(m_area, m_mustEat[index]->getMassFoodRequested());
 }
+void Actors::noWander()
+{
+#ifdef DEBUG
+	m_noWander = true;
+#endif
+}
 // Sleep.
 void Actors::sleep_do(ActorIndex index) { m_mustSleep[index]->sleep(m_area); }
 void Actors::sleep_wakeUp(ActorIndex index){ m_mustSleep[index]->wakeUp(m_area); }

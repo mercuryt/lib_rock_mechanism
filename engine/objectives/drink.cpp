@@ -11,10 +11,10 @@ DrinkPathRequest::DrinkPathRequest(Area& area, DrinkObjective& drob, ActorIndex 
 	m_drinkObjective(drob)
 {
 	Actors& actors = area.getActors();
-	start = actors.getLocation(actorIndex);
+	start = actors.getCombinedLocation(actorIndex);
 	maxRange = Distance::max();
 	actor = actors.getReference(actorIndex);
-	shape = actors.getShape(actorIndex);
+	shape = actors.getCompoundShape(actorIndex);
 	moveType = actors.getMoveType(actorIndex);
 	facing = actors.getFacing(actorIndex);
 	detour = m_drinkObjective.m_detour;

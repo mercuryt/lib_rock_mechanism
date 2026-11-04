@@ -10,7 +10,7 @@ WoodCuttingPathRequest::WoodCuttingPathRequest(Area& area, WoodCuttingObjective&
 	m_woodCuttingObjective(woodCuttingObjective)
 {
 	Actors& actors = area.getActors();
-	start = actors.getLocation(actorIndex);
+	start = actors.getCombinedLocation(actorIndex);
 	maxRange = Config::maxRangeToSearchForWoodCuttingDesignations;
 	actor = actors.getReference(actorIndex);
 	shape = actors.getShape(actorIndex);

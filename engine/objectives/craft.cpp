@@ -9,11 +9,11 @@ CraftPathRequest::CraftPathRequest(Area& area, CraftObjective& co, ActorIndex ac
 {
 	assert(m_craftObjective.m_craftJob == nullptr);
 	Actors& actors = area.getActors();
-	start = actors.getLocation(actorIndex);
+	start = actors.getCombinedLocation(actorIndex);
 	// TODO: Change this name.
 	maxRange = Config::maxRangeToSearchForCraftingRequirements;
 	actor = actors.getReference(actorIndex);
-	shape = actors.getShape(actorIndex);
+	shape = actors.getCompoundShape(actorIndex);
 	faction = actors.getFaction(actorIndex);
 	moveType = actors.getMoveType(actorIndex);
 	facing = actors.getFacing(actorIndex);

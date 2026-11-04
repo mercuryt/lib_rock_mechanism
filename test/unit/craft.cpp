@@ -116,7 +116,7 @@ TEST_CASE("craft")
 		CHECK(job != nullptr);
 		CHECK(job->getStep() == 1);
 		// Find a project to join, reserve, and activate
-		simulation.doStep();
+		simulation.doStep(2);
 		CHECK(actors.objective_getCurrentName(dwarf1) == "craft: wood working");
 		CHECK(job->craftStepProject->reservationsComplete());
 		CHECK(job->craftStepProject->getWorkers().contains(dwarf1Ref));

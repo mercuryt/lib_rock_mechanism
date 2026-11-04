@@ -13,7 +13,7 @@
 template<class Derived, class Index>
 HasShapes<Derived, Index>::HasShapes(Area& area) : m_area(area) { }
 template<class Derived, class Index>
-void HasShapes<Derived, Index>::create(Index index, const ShapeId shape, const FactionId faction, bool isStatic)
+void HasShapes<Derived, Index>::create(Index index, ShapeId shape, FactionId faction, bool isStatic)
 {
 	assert(m_shape.size() > index);
 	// m_location, m_facing, and m_underground are to be set by calling the derived class location_set method.
@@ -69,32 +69,36 @@ void HasShapes<Derived, Index>::maybeUnsetStatic(Index index)
 		static_cast<Derived*>(this)->unsetStatic(index);
 }
 template<class Derived, class Index>
-void HasShapes<Derived, Index>::setShape(Index index, const ShapeId shape)
+void HasShapes<Derived, Index>::setShape(Index index, ShapeId shape)
 {
 	Point3D location = m_location[index];
 	Facing4 facing = m_facing[index];
 	if(location.exists())
 		static_cast<Derived*>(this)->location_clear(index);
+	// Cannot change shape if has riders.
+	assert(m_compoundShape[index] == m_shape[index]);
 	m_shape[index] = shape;
+	m_compoundShape[index] = shape;
 	if(location.exists())
 		static_cast<Derived*>(this)->location_set(index, location, facing);
 }
 template<class Derived, class Index>
-void HasShapes<Derived, Index>::addShapeToCompoundShape(Index index, const ShapeId id, const Point3D location, const Facing4 facing)
+void HasShapes<Derived, Index>::addShapeToCompoundShape(Index index, ShapeId id, Point3D location, Facing4 facing)
 {
 	// Make a copy so we can move it relative to the mount's location.
 	MapWithOffsetCuboidKeys<CollisionVolume> offsetsAndVolumes = Shape::positionsWithFacing(id, facing);
-	// The default facing is North, because we are rotating offsets we need to rotate them to the south.
-	Offset3D offsetToRiderFromMount = getLocation(index).offsetTo(location).rotated2D(facing, Facing4::South);
+	// The default facing is North.
+	Offset3D offsetToRiderFromMount = getLocation(index).offsetTo(location).rotated2D(facing, Facing4::North);
 	for(auto& [offsetCuboid, volume] : offsetsAndVolumes)
 		offsetCuboid = offsetCuboid.relativeToOffset(offsetToRiderFromMount);
 	m_compoundShape[index] = Shape::mutateAddMultiple(m_compoundShape[index], offsetsAndVolumes);
 }
 template<class Derived, class Index>
-void HasShapes<Derived, Index>::removeShapeFromCompoundShape(Index index, const ShapeId id, const Point3D location, const Facing4 facing)
+void HasShapes<Derived, Index>::removeShapeFromCompoundShape(Index index, ShapeId id, Point3D location, Facing4 facing)
 {
 	auto offsetsAndVolumes = Shape::positionsWithFacing(id, facing);
-	Offset3D offsetToRiderFromMount = getLocation(index).offsetTo(location).rotated2D(facing, Facing4::South);
+	// The default facing is North.
+	Offset3D offsetToRiderFromMount = getLocation(index).offsetTo(location).rotated2D(facing, Facing4::North);
 	for(auto& [offsetCuboid, volume] : offsetsAndVolumes)
 		offsetCuboid = offsetCuboid.relativeToOffset(offsetToRiderFromMount);
 	m_compoundShape[index] = Shape::mutateRemoveMultiple(m_compoundShape[index], offsetsAndVolumes);
@@ -106,7 +110,10 @@ std::vector<std::pair<int, Index>> HasShapes<Derived, Index>::getSortOrder(Index
 	std::vector<std::pair<int, Index>> sortOrder;
 	sortOrder.reserve((end - begin).get());
 	for(Index index = begin; index < end; ++index)
-		sortOrder.emplace_back(m_location[index].hilbertNumber(), index);
+		sortOrder.emplace_back(
+			(m_location[index].empty() ? 0 : m_location[index].hilbertNumber()),
+			index
+		);
 	std::ranges::sort(sortOrder, std::less{}, &std::pair<int, Index>::first);
 	return sortOrder;
 }
@@ -116,29 +123,29 @@ bool HasShapes<Derived, Index>::isAdjacentToActor(Index index, ActorIndex actor)
 	return isAdjacentToActorAt(index, m_location[index], m_facing[index], actor);
 }
 template<class Derived, class Index>
-bool HasShapes<Derived, Index>::isAdjacentToItem(Index index, const ItemIndex item) const
+bool HasShapes<Derived, Index>::isAdjacentToItem(Index index, ItemIndex item) const
 {
 	return isAdjacentToItemAt(index, m_location[index], m_facing[index], item);
 }
 template<class Derived, class Index>
-bool HasShapes<Derived, Index>::isAdjacentToPlant(Index index, const PlantIndex plant) const
+bool HasShapes<Derived, Index>::isAdjacentToPlant(Index index, PlantIndex plant) const
 {
 	return isAdjacentToPlantAt(index, m_location[index], m_facing[index], plant);
 }
 template<class Derived, class Index>
-bool HasShapes<Derived, Index>::isAdjacentToActorAt(Index index, const Point3D location, const Facing4 facing, ActorIndex actor) const
+bool HasShapes<Derived, Index>::isAdjacentToActorAt(Index index, Point3D location, Facing4 facing, ActorIndex actor) const
 {
 	const auto& occupied = Shape::getCuboidsOccupiedAt(m_shape[index], m_area.getSpace(), location, facing);
 	return occupied.isTouching(m_area.getActors().getOccupied(actor));
 }
 template<class Derived, class Index>
-bool HasShapes<Derived, Index>::isAdjacentToItemAt(Index index, const Point3D location, const Facing4 facing, const ItemIndex item) const
+bool HasShapes<Derived, Index>::isAdjacentToItemAt(Index index, Point3D location, Facing4 facing, ItemIndex item) const
 {
 	const auto& occupied = Shape::getCuboidsOccupiedAt(m_shape[index], m_area.getSpace(), location, facing);
 	return occupied.isTouching(m_area.getItems().getOccupied(item));
 }
 template<class Derived, class Index>
-bool HasShapes<Derived, Index>::isAdjacentToPlantAt(Index index, const Point3D location, const Facing4 facing, const PlantIndex plant) const
+bool HasShapes<Derived, Index>::isAdjacentToPlantAt(Index index, Point3D location, Facing4 facing, PlantIndex plant) const
 {
 	const auto& occupied = Shape::getCuboidsOccupiedAt(m_shape[index], m_area.getSpace(), location, facing);
 	return occupied.isTouching(m_area.getPlants().getOccupied(plant));
@@ -147,14 +154,16 @@ template<class Derived, class Index>
 Distance HasShapes<Derived, Index>::distanceToActor(Index index, ActorIndex actor) const
 {
 	// TODO: Make handle multi point creatures correctly somehow.
-	// Use line of sight?
+	assert(m_location[index].exists());
+	assert(m_area.getActors().hasLocation(actor));
 	return m_location[index].distanceTo(m_area.getActors().getLocation(actor));
 }
 template<class Derived, class Index>
-Distance HasShapes<Derived, Index>::distanceToItem(Index index, const ItemIndex item) const
+Distance HasShapes<Derived, Index>::distanceToItem(Index index, ItemIndex item) const
 {
 	// TODO: Make handle multi point creatures correctly somehow.
-	// Use line of sight?
+	assert(m_location[index].exists());
+	assert(m_area.getItems().hasLocation(item));
 	return m_location[index].distanceTo(m_area.getItems().getLocation(item));
 }
 template<class Derived, class Index>
@@ -163,43 +172,43 @@ DistanceFractional HasShapes<Derived, Index>::distanceToActorFractional(Index in
 	return m_location[index].distanceToFractional(m_area.getActors().getLocation(actor));
 }
 template<class Derived, class Index>
-DistanceFractional HasShapes<Derived, Index>::distanceToItemFractional(Index index, const ItemIndex item) const
+DistanceFractional HasShapes<Derived, Index>::distanceToItemFractional(Index index, ItemIndex item) const
 {
 	return m_location[index].distanceToFractional(m_area.getItems().getLocation(item));
 }
 template<class Derived, class Index>
-bool HasShapes<Derived, Index>::allOccupiedPointsAreReservable(Index index, const FactionId faction) const
+bool HasShapes<Derived, Index>::allOccupiedPointsAreReservable(Index index, FactionId faction) const
 {
 	return allPointsAtLocationAndFacingAreReservable(index, m_location[index], m_facing[index], faction);
 }
 template<class Derived, class Index>
-bool HasShapes<Derived, Index>::isAdjacentToLocation(Index index, const Point3D location) const
+bool HasShapes<Derived, Index>::isAdjacentToLocation(Index index, Point3D location) const
 {
 	return getAdjacentCuboids(index).contains(location);
 }
 template<class Derived, class Index>
-bool HasShapes<Derived, Index>::isAdjacentToOrOccupies(Index index, const Point3D point) const
+bool HasShapes<Derived, Index>::isAdjacentToOrOccupies(Index index, Point3D point) const
 {
 	return m_occupied[index].intersects(point.getAllAdjacentIncludingOutOfBounds());
 }
 template<class Derived, class Index>
 bool HasShapes<Derived, Index>::isAdjacentToAnyCuboid(Index index, const CuboidSet& cuboids) const
 {
-	const auto predicate = [&](const Cuboid cuboid) { return cuboids.intersects(cuboid); };
+	const auto predicate = [&](Cuboid cuboid) { return cuboids.intersects(cuboid); };
 	return predicateForAnyAdjacentCuboid(index, predicate);
 }
 template<class Derived, class Index>
-bool HasShapes<Derived, Index>::isOnEdgeAt(Index index, const Point3D location, const Facing4 facing) const
+bool HasShapes<Derived, Index>::isOnEdgeAt(Index index, Point3D location, Facing4 facing) const
 {
 	Space& space = m_area.getSpace();
-	const auto predicate = [&](const Cuboid cuboid) { return space.isEdge(cuboid); };
+	const auto predicate = [&](Cuboid cuboid) { return space.isEdge(cuboid); };
 	return predicateForAnyOccupiedCuboidAtLocationAndFacing(index, predicate, location, facing);
 }
 template<class Derived, class Index>
 bool HasShapes<Derived, Index>::isOnEdge(Index index) const
 {
 	Space& space = m_area.getSpace();
-	const auto predicate = [&](const Cuboid cuboid) { return space.isEdge(cuboid); };
+	const auto predicate = [&](Cuboid cuboid) { return space.isEdge(cuboid); };
 	return predicateForAnyOccupiedCuboid(index, predicate);
 }
 template<class Derived, class Index>
@@ -217,40 +226,40 @@ bool HasShapes<Derived, Index>::isIntersectingOrAdjacentTo(Index index, ActorInd
 	return m_occupied[index].isIntersectingOrAdjacentTo(m_area.getActors().getOccupied(actor));
 }
 template<class Derived, class Index>
-bool HasShapes<Derived, Index>::isIntersectingOrAdjacentTo(Index index, const ItemIndex item) const
+bool HasShapes<Derived, Index>::isIntersectingOrAdjacentTo(Index index, ItemIndex item) const
 {
 	assert(m_area.getItems().hasLocation(item));
 	assert(hasLocation(index));
 	return m_occupied[index].isIntersectingOrAdjacentTo(m_area.getItems().getOccupied(item));
 }
 template<class Derived, class Index>
-bool HasShapes<Derived, Index>::predicateForAnyOccupiedCuboid(Index index, std::function<bool(const Cuboid)> predicate) const
+bool HasShapes<Derived, Index>::predicateForAnyOccupiedCuboid(Index index, std::function<bool(Cuboid)> predicate) const
 {
 	assert(!m_occupied[index].empty());
 	assert(!m_occupiedWithVolume[index].empty());
-	for(const Cuboid cuboid : m_occupied[index])
+	for(Cuboid cuboid : m_occupied[index])
 		if(predicate(cuboid))
 			return true;
 	return false;
 }
 template<class Derived, class Index>
-bool HasShapes<Derived, Index>::predicateForAnyOccupiedCuboidAtLocationAndFacing(Index index, std::function<bool(const Cuboid)> predicate, const Point3D location, const Facing4 facing) const
+bool HasShapes<Derived, Index>::predicateForAnyOccupiedCuboidAtLocationAndFacing(Index index, std::function<bool(Cuboid)> predicate, Point3D location, Facing4 facing) const
 {
 	const CuboidSet occupied = getCuboidsWhichWouldBeOccupiedAtLocationAndFacing(index, location, facing);
-	for(const Cuboid cuboid : occupied)
+	for(Cuboid cuboid : occupied)
 		if(predicate(cuboid))
 			return true;
 	return false;
 }
 template<class Derived, class Index>
-bool HasShapes<Derived, Index>::predicateForAnyAdjacentCuboid(Index index, std::function<bool(const Cuboid)> predicate) const
+bool HasShapes<Derived, Index>::predicateForAnyAdjacentCuboid(Index index, std::function<bool(Cuboid)> predicate) const
 {
 	assert(m_location[index].exists());
 	const OffsetCuboid boundry = m_area.getSpace().offsetBoundry();
 	//TODO: cache this.
-	for(const OffsetCuboid& offset : Shape::adjacentCuboidsWithFacing(m_shape[index], m_facing[index]))
+	for(const OffsetCuboid& offset : Shape::adjacentCuboidsWithFacing(m_compoundShape[index], m_facing[index]))
 	{
-		Cuboid cuboid = Cuboid::create(offset.intersection(boundry).relativeToPoint(m_location[index]));
+		Cuboid cuboid = Cuboid::create(offset.relativeToPoint(m_location[index]).intersection(boundry));
 		if(predicate(cuboid))
 			return true;
 	}
@@ -261,7 +270,7 @@ CuboidSet HasShapes<Derived, Index>::getAdjacentCuboids(Index index) const
 {
 	CuboidSet output;
 	const auto& occupied = m_occupied[index];
-	const Cuboid boundry = m_area.getSpace().boundry();
+	Cuboid boundry = m_area.getSpace().boundry();
 	// Make a copy so we can inflate it.
 	for(Cuboid cuboid : occupied)
 	{
@@ -275,7 +284,7 @@ template<class Derived, class Index>
 SmallSet<ActorIndex> HasShapes<Derived, Index>::getAdjacentActors(Index index) const
 {
 	SmallSet<ActorIndex> output;
-	for(const Cuboid cuboid : getOccupiedAndAdjacentCuboids(index))
+	for(Cuboid cuboid : getOccupiedAndAdjacentCuboids(index))
 		for(ActorIndex actor : m_area.getSpace().actor_getAll(cuboid))
 			output.maybeInsert(actor);
 	return output;
@@ -284,70 +293,70 @@ template<class Derived, class Index>
 SmallSet<ItemIndex> HasShapes<Derived, Index>::getAdjacentItems(Index index) const
 {
 	SmallSet<ItemIndex> output;
-	for(const Cuboid cuboid : getOccupiedAndAdjacentCuboids(index))
-		for(const ItemIndex item : m_area.getSpace().item_getAll(cuboid))
+	for(Cuboid cuboid : getOccupiedAndAdjacentCuboids(index))
+		for(ItemIndex item : m_area.getSpace().item_getAll(cuboid))
 			output.maybeInsert(item);
 	return output;
 }
 template<class Derived, class Index>
 CuboidSet HasShapes<Derived, Index>::getOccupiedAndAdjacentCuboids(Index index) const
 {
-	return Shape::getCuboidsOccupiedAndAdjacentAt(m_shape[index], m_area.getSpace(), m_location[index], m_facing[index]);
+	return Shape::getCuboidsOccupiedAndAdjacentAt(m_compoundShape[index], m_area.getSpace(), m_location[index], m_facing[index]);
 }
 template<class Derived, class Index>
-CuboidSet HasShapes<Derived, Index>::getCuboidsWhichWouldBeOccupiedAtLocationAndFacing(Index index, const Point3D location, const Facing4 facing) const
+CuboidSet HasShapes<Derived, Index>::getCuboidsWhichWouldBeOccupiedAtLocationAndFacing(Index index, Point3D location, Facing4 facing) const
 {
-	return Shape::getCuboidsOccupiedAt(m_shape[index], m_area.getSpace(), location, facing);
+	return Shape::getCuboidsOccupiedAt(m_compoundShape[index], m_area.getSpace(), location, facing);
 }
 template<class Derived, class Index>
-CuboidSet HasShapes<Derived, Index>::getAdjacentCuboidsAtLocationWithFacing(Index index, const Point3D location, const Facing4 facing) const
+CuboidSet HasShapes<Derived, Index>::getAdjacentCuboidsAtLocationWithFacing(Index index, Point3D location, Facing4 facing) const
 {
-	return Shape::getCuboidsWhichWouldBeAdjacentAt(m_shape[index], m_area.getSpace(), location, facing);
+	return Shape::getCuboidsWhichWouldBeAdjacentAt(m_compoundShape[index], m_area.getSpace(), location, facing);
 }
 template<class Derived, class Index>
-Point3D HasShapes<Derived, Index>::getPointWhichIsAdjacentAtLocationWithFacingAndPredicate(Index index, const Point3D location, const Facing4 facing, std::function<bool(const Point3D)>& predicate) const
+Point3D HasShapes<Derived, Index>::getPointWhichIsAdjacentAtLocationWithFacingAndPredicate(Index index, Point3D location, Facing4 facing, std::function<bool(Point3D)>& predicate) const
 {
-	return Shape::getPointWhichWouldBeAdjacentAtWithPredicate(m_shape[index], m_area.getSpace(), location, facing, predicate);
+	return Shape::getPointWhichWouldBeAdjacentAtWithPredicate(m_compoundShape[index], m_area.getSpace(), location, facing, predicate);
 }
 template<class Derived, class Index>
-Point3D HasShapes<Derived, Index>::getPointWhichIsOccupiedAtLocationWithFacingAndPredicate(Index index, const Point3D location, const Facing4 facing, std::function<bool(const Point3D)>& predicate) const
+Point3D HasShapes<Derived, Index>::getPointWhichIsOccupiedAtLocationWithFacingAndPredicate(Index index, Point3D location, Facing4 facing, std::function<bool(Point3D)>& predicate) const
 {
-	return Shape::getPointWhichWouldBeOccupiedAtWithPredicate(m_shape[index], m_area.getSpace(), location, facing, predicate);
+	return Shape::getPointWhichWouldBeOccupiedAtWithPredicate(m_compoundShape[index], m_area.getSpace(), location, facing, predicate);
 }
 template<class Derived, class Index>
-Point3D HasShapes<Derived, Index>::getPointWhichIsAdjacentWithPredicate(Index index, std::function<bool(const Point3D)>& predicate) const
+Point3D HasShapes<Derived, Index>::getPointWhichIsAdjacentWithPredicate(Index index, std::function<bool(Point3D)>& predicate) const
 {
 	return getPointWhichIsAdjacentAtLocationWithFacingAndPredicate(index, m_location[index], m_facing[index], predicate);
 }
 template<class Derived, class Index>
-Point3D HasShapes<Derived, Index>::getPointWhichIsOccupiedWithPredicate(Index index, std::function<bool(const Point3D)>& predicate) const
+Point3D HasShapes<Derived, Index>::getPointWhichIsOccupiedWithPredicate(Index index, std::function<bool(Point3D)>& predicate) const
 {
 	return getPointWhichIsOccupiedAtLocationWithFacingAndPredicate(index, m_location[index], m_facing[index], predicate);
 }
 template<class Derived, class Index>
-ItemIndex HasShapes<Derived, Index>::getItemWhichIsAdjacentAtLocationWithFacingAndPredicate(Index index, const Point3D location, const Facing4 facing, std::function<bool(const ItemIndex)>& predicate) const
+ItemIndex HasShapes<Derived, Index>::getItemWhichIsAdjacentAtLocationWithFacingAndPredicate(Index index, Point3D location, Facing4 facing, std::function<bool(ItemIndex)>& predicate) const
 {
 	const OffsetCuboid boundry = m_area.getSpace().offsetBoundry();
-	for(const OffsetCuboid& offset : Shape::adjacentCuboidsWithFacing(m_shape[index], facing))
+	for(const OffsetCuboid& offset : Shape::adjacentCuboidsWithFacing(m_compoundShape[index], facing))
 	{
 		const OffsetCuboid relativeOffset = offset.relativeToPoint(location);
 		if(boundry.intersects(relativeOffset))
-			for(ItemIndex item : m_area.getSpace().item_getAll(Cuboid::create(relativeOffset)))
+			for(ItemIndex item : m_area.getSpace().item_getAll(Cuboid::create(relativeOffset.intersection(boundry))))
 				if(predicate(item))
 					return item;
 	}
 	return ItemIndex::null();
 }
 template<class Derived, class Index>
-ItemIndex HasShapes<Derived, Index>::getItemWhichIsAdjacentWithPredicate(Index index, std::function<bool(const ItemIndex)>& predicate) const
+ItemIndex HasShapes<Derived, Index>::getItemWhichIsAdjacentWithPredicate(Index index, std::function<bool(ItemIndex)>& predicate) const
 {
 	return getItemWhichIsAdjacentAtLocationWithFacingAndPredicate(index, m_location[index], m_facing[index], predicate);
 }
 template<class Derived, class Index>
-bool HasShapes<Derived, Index>::allPointsAtLocationAndFacingAreReservable(Index index, const Point3D location, const Facing4 facing, const FactionId faction) const
+bool HasShapes<Derived, Index>::allPointsAtLocationAndFacingAreReservable(Index index, Point3D location, Facing4 facing, FactionId faction) const
 {
 	Space& space = m_area.getSpace();
-	std::function<bool(const Cuboid)> predicate = [&space, faction](const Cuboid occupied) { return space.isReservedAny(occupied, faction); };
+	std::function<bool(Cuboid)> predicate = [&space, faction](Cuboid occupied) { return space.isReservedAny(occupied, faction); };
 	return !predicateForAnyOccupiedCuboidAtLocationAndFacing(index, predicate, location, facing);
 }
 template<class Derived, class Index>
@@ -366,12 +375,13 @@ CuboidSet HasShapes<Derived, Index>::getCuboidsAbove(Index index) const
 {
 	CuboidSet output;
 	const CuboidSet& contained = getOccupied(index);
-	for(const Cuboid cuboid : contained)
+	for(Cuboid cuboid : contained)
 	{
 		Cuboid above = cuboid.getFace(Facing6::Above);
 		above.shift(Facing6::Above, Distance::create(1));
 		output.maybeAdd(above);
 	}
+	output.maybeRemove(contained);
 	return output;
 }
 template<class Derived, class Index>

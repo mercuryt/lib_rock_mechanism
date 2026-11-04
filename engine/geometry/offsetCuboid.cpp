@@ -5,39 +5,39 @@ OffsetCuboid::OffsetCuboid(Offset3D high, Offset3D low) :
 	m_high(high),
 	m_low(low)
 {
-	assert(high >= low);
+	assert(high.allGreaterThenOrEqual(low));
 }
-int OffsetCuboid::volume() const
+PointVolume OffsetCuboid::volume() const
 {
-	return
+	return {
 		((m_high.x.get() + 1) - m_low.x.get()) *
 		((m_high.y.get() + 1) - m_low.y.get()) *
-		((m_high.z.get() + 1) - m_low.z.get());
+		((m_high.z.get() + 1) - m_low.z.get())
+	};
 }
 bool OffsetCuboid::contains(Offset3D offset) const
 {
-	return m_high >= offset && m_low <= offset;
+	return m_high.allGreaterThenOrEqual(offset) && m_low.allLessThenOrEqual(offset);
 }
 bool OffsetCuboid::contains(Point3D point) const
 {
-	return m_high >= point.toOffset() && m_low <= point.toOffset();
+	return m_high.allGreaterThenOrEqual(point.toOffset()) && m_low.allLessThenOrEqual(point.toOffset());
 }
 bool OffsetCuboid::contains(OffsetCuboid other) const
 {
-	return
-		m_high >= other.m_high && m_low <= other.m_high &&
-		m_high >= other.m_low && m_low <= other.m_low;
+	return m_high.allGreaterThenOrEqual(other.m_high) && m_low.allLessThenOrEqual(other.m_low);
 }
 bool OffsetCuboid::intersects(Offset3D offset) const
 {
-	return m_high >= offset && m_low <= offset;
+	return m_high.allGreaterThenOrEqual(offset) && m_low.allLessThenOrEqual(offset);
 }
 bool OffsetCuboid::intersects(OffsetCuboid other) const
 {
-	return m_high >= other.m_low && m_low <= other.m_high;
+	return m_high.allGreaterThenOrEqual(other.m_low) && m_low.allLessThenOrEqual(other.m_high);
 }
 OffsetCuboid OffsetCuboid::intersection(OffsetCuboid other) const
 {
+	assert(intersects(other));
 	return { {m_high.min(other.m_high)}, {m_low.max(other.m_low)} };
 }
 bool OffsetCuboid::canMerge(OffsetCuboid other) const
@@ -72,16 +72,7 @@ bool OffsetCuboid::isTouchingFace(OffsetCuboid cuboid) const
 	bool overlapX = (cuboid.m_low.x <= m_high.x && cuboid.m_high.x >= m_low.x);
 	bool overlapY = (cuboid.m_low.y <= m_high.y && cuboid.m_high.y >= m_low.y);
 	bool overlapZ = (cuboid.m_low.z <= m_high.z && cuboid.m_high.z >= m_low.z);
-	// X
-	if (overlapY && overlapZ && (cuboid.m_high.x == m_low.x || cuboid.m_low.x == m_high.x))
-		return true;
-	// Y
-	if (overlapX && overlapZ && (cuboid.m_high.y == m_low.y || cuboid.m_low.y == m_high.y))
-		return true;
-	// Z
-	if (overlapX && overlapY && (cuboid.m_high.z == m_low.z || cuboid.m_low.z == m_high.z))
-		return true;
-	return false;
+	return (int)overlapX + (int)overlapY + (int)overlapZ > 1;
 }
 bool OffsetCuboid::isTouchingFaceFromInside(OffsetCuboid cuboid) const
 {
@@ -99,6 +90,7 @@ OffsetCuboid OffsetCuboid::translate(Point3D previousPivot, Point3D nextPivot, F
 }
 SmallSet<OffsetCuboid> OffsetCuboid::getChildrenWhenSplitByCuboid(OffsetCuboid cuboid) const
 {
+	assert(intersects(cuboid));
 	Offset3D splitHigh = cuboid.m_high;
 	Offset3D splitLow = cuboid.m_low;
 	// Clamp split high and low to this so split high cannot be higher then m_high and split low cannot be lower then m_low.
@@ -160,7 +152,7 @@ OffsetCuboid OffsetCuboid::getFaceAbove() const { return OffsetCuboid(m_high, {m
 OffsetCuboid OffsetCuboid::getFaceBelow() const { return OffsetCuboid({m_high.x, m_high.y, m_low.z}, m_low);}
 bool OffsetCuboid::hasAnyNegativeCoordinates() const
 {
-	return m_low >=0;
+	return m_low.x < 0 || m_low.y < 0 || m_low.z < 0;
 }
 OffsetCuboid OffsetCuboid::sum(OffsetCuboid other) const
 {
@@ -172,15 +164,11 @@ OffsetCuboid OffsetCuboid::difference(Offset3D other) const
 {
 	return create(m_high - other, m_low - other);
 }
-Offset3D OffsetCuboid::getCenter() const
-{
-	return {(m_low + m_high) / 2};
-}
 void OffsetCuboid::maybeExpand(OffsetCuboid other)
 {
-	m_high.clampHigh(other.m_high);
-	m_low.clampLow(other.m_low);
-	assert(m_high >= m_low);
+	m_high = m_high.max(other.m_high);
+	m_low = m_low.min(other.m_low);
+	assert(m_high.allGreaterThenOrEqual(m_low));
 }
 void OffsetCuboid::inflate(Distance distance)
 {
@@ -192,11 +180,11 @@ void OffsetCuboid::inflateDirection(Facing6 facing, Distance distance)
 	switch(facing)
 	{
 		case Facing6::Above: m_high.z = m_high.z + distance.get(); break;
-		case Facing6::Below: m_high.z = m_high.z - distance.get(); break;
+		case Facing6::Below: m_low.z = m_low.z - distance.get(); break;
 		case Facing6::North: m_high.y = m_high.y + distance.get(); break;
-		case Facing6::South: m_high.y = m_high.y - distance.get(); break;
+		case Facing6::South: m_low.y = m_low.y - distance.get(); break;
 		case Facing6::East: m_high.x = m_high.x + distance.get(); break;
-		case Facing6::West: m_high.x = m_high.x - distance.get(); break;
+		case Facing6::West: m_low.x = m_low.x - distance.get(); break;
 		default: std::unreachable();
 	}
 }
@@ -248,11 +236,10 @@ void OffsetCuboid::shift(Offset3D offset, Distance distance)
 }
 void OffsetCuboid::rotateAroundPoint(Offset3D offset, Facing4 facing)
 {
-	assert(false);
 	Point3D point = Point3D::create(offset);
 	Offset3D lowOffset = m_low.translate(point, point, Facing4::North, facing);
 	Offset3D highOffset = m_high.translate(point, point, Facing4::North, facing);
-	*this = create(lowOffset, highOffset);
+	*this = create(highOffset, lowOffset);
 }
 void OffsetCuboid::rotate2D(Facing4 facing)
 {
@@ -282,7 +269,7 @@ Offset3D OffsetCuboid::nearestPointTo(OffsetCuboid other) const
 }
 Offset OffsetCuboid::distanceTo(OffsetCuboid other) const
 {
-	return {nearestPointTo(other).distanceTo(*this).get()};
+	return {nearestPointTo(other).distanceTo(other).get()};
 }
 void OffsetCuboid::clear()
 {
@@ -292,8 +279,8 @@ void OffsetCuboid::clear()
 Offset OffsetCuboid::sizeX() const { return m_high.x - m_low.x + 1; }
 Offset OffsetCuboid::sizeY() const { return m_high.y - m_low.y + 1; }
 Offset OffsetCuboid::sizeZ() const { return m_high.z - m_low.z + 1; }
-OffsetCuboid::ConstIterator::ConstIterator(OffsetCuboid cuboid, Offset3D position) :
-	m_cuboid(const_cast<OffsetCuboid*>(&cuboid)),
+OffsetCuboid::ConstIterator::ConstIterator(const OffsetCuboid& cuboid, Offset3D position) :
+	m_cuboid(&cuboid),
 	m_current(position)
 { }
 bool OffsetCuboid::ConstIterator::operator==(const ConstIterator& other) const
@@ -330,6 +317,5 @@ OffsetCuboid::ConstIterator OffsetCuboid::ConstIterator::operator++(int)
 Json OffsetCuboid::toJson() const { return {m_high, m_low}; }
 void OffsetCuboid::load(const Json& data) { data[0].get_to(m_high); data[1].get_to(m_low); }
 OffsetCuboid OffsetCuboid::create(const Cuboid cuboid) { return {cuboid.m_high.toOffset(), cuboid.m_low.toOffset()}; }
-OffsetCuboid OffsetCuboid::create(const Cuboid cuboid, Point3D point) { return create(cuboid.m_high.applyOffset(point), cuboid.m_low.applyOffset(point)); }
 OffsetCuboid OffsetCuboid::create(Offset3D a, Offset3D b) { return {a.max(b), a.min(b)}; }
 std::string OffsetCuboid::toS() const { return "{" + m_high.toS() + "," + m_low.toS() + "}"; }

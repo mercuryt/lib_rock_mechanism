@@ -23,10 +23,10 @@ FleePathRequest::FleePathRequest(Area& area, FleeObjective& objective, ActorInde
 	m_objective(objective)
 {
 	Actors& actors = area.getActors();
-	start = actors.getLocation(actorIndex);
+	start = actors.getCombinedLocation(actorIndex);
 	maxRange = Distance::max();
 	actor = actors.getReference(actorIndex);
-	shape = actors.getShape(actorIndex);
+	shape = actors.getCompoundShape(actorIndex);
 	moveType = actors.getMoveType(actorIndex);
 	facing = actors.getFacing(actorIndex);
 	detour = m_objective.m_detour;

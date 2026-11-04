@@ -59,7 +59,7 @@ void FluidGroup::maybeDrainFromEdge(Area& area)
 		m_drainingFromEdge = false;
 	else
 	{
-		int64_t volumeToDrain = std::min(m_occupied.volume(), getVolume(touchingEdge));
+		int64_t volumeToDrain = std::min(m_occupied.volume().get(), getVolume(touchingEdge));
 		m_volume -= volumeToDrain;
 		assert(m_volume >= 0);
 		m_drainingFromEdge = true;
@@ -67,7 +67,7 @@ void FluidGroup::maybeDrainFromEdge(Area& area)
 }
 void FluidGroup::maybeExpand(Area& area)
 {
-	int64_t occupiedVolume = m_occupied.volume();
+	PointVolume occupiedVolume = m_occupied.volume();
 	m_newlyAdded = m_occupied;
 	if(m_volume <= occupiedVolume)
 		// Not enough volume to expand horizontally.
@@ -76,7 +76,7 @@ void FluidGroup::maybeExpand(Area& area)
 		m_newlyAdded.inflate({1});
 	m_newlyAdded.remove(m_occupied);
 	// If the group is overfull expand in all directions, otherwise skip either up or down, depending on direction of flow.
-	int64_t maximumFluidVolumeRepresentableByThisPointVolume = occupiedVolume * Config::maxPointVolume.get();
+	int64_t maximumFluidVolumeRepresentableByThisPointVolume = occupiedVolume.get() * Config::maxPointVolume.get();
 	if(m_volume <= maximumFluidVolumeRepresentableByThisPointVolume)
 	{
 		Cuboid beyondTrailingLevelQuery = m_flowingUp ?
@@ -125,9 +125,9 @@ void FluidGroup::maybeExpand(Area& area)
 			Cuboid::create(Point3D{Distance::max(), Distance::max(), m_lowZ}, Point3D::create(0, 0, m_lowZ.get())) :
 			Cuboid::create(Point3D{Distance::max(), Distance::max(), m_highZ}, Point3D::create(0, 0, m_highZ.get()));
 		CuboidSet trailingLevel = m_occupied.intersection(trailingLevelQuery);
-		int64_t trailingLevelOccupiedVolume = trailingLevel.volume();
-		int64_t notTrailingLevelOccupiedVolume = occupiedVolume - trailingLevelOccupiedVolume;
-		int64_t notTrailingLevelFluidVolume = std::max(notTrailingLevelOccupiedVolume, notTrailingLevelOccupiedVolume * Config::maxPointVolume.get());
+		PointVolume trailingLevelOccupiedVolume = trailingLevel.volume();
+		PointVolume notTrailingLevelOccupiedVolume = occupiedVolume - trailingLevelOccupiedVolume;
+		int64_t notTrailingLevelFluidVolume = std::max(notTrailingLevelOccupiedVolume.get(), notTrailingLevelOccupiedVolume.get() * Config::maxPointVolume.get());
 		int64_t trailingLevelFluidVolume = m_volume - notTrailingLevelFluidVolume;
 		if(trailingLevelOccupiedVolume + m_newlyAdded.volume() > trailingLevelFluidVolume)
 		{
@@ -143,12 +143,12 @@ void FluidGroup::maybeConsolidate()
 {
 	if(m_highZ == m_lowZ)
 		return;
-	int64_t occupiedVolume = m_occupied.volume();
+	int64_t occupiedVolume = m_occupied.volume().get();
 	Cuboid trailingLevelQuery = m_flowingUp ?
 		Cuboid::create(Point3D{Distance::max(), Distance::max(), m_lowZ}, Point3D::create(0, 0, m_lowZ.get())) :
 		Cuboid::create(Point3D{Distance::max(), Distance::max(), m_highZ}, Point3D::create(0, 0, m_highZ.get()));
 	CuboidSet trailingLevel = m_occupied.intersection(trailingLevelQuery);
-	int64_t trailingLevelOccupiedVolume = trailingLevel.volume();
+	int64_t trailingLevelOccupiedVolume = trailingLevel.volume().get();
 	int64_t remainderVolume = occupiedVolume - trailingLevelOccupiedVolume;
 	int64_t maximumFluidVolumeRepresentableByRemainder = remainderVolume * Config::maxPointVolume.get();
 	if(m_volume <= maximumFluidVolumeRepresentableByRemainder)
@@ -318,27 +318,27 @@ int64_t FluidGroup::trailingLevelFluidVolume() const
 		Cuboid::create(Point3D{Distance::max(), Distance::max(), m_lowZ}, Point3D::create(0, 0, m_lowZ.get())) :
 		Cuboid::create(Point3D{Distance::max(), Distance::max(), m_highZ}, Point3D::create(0, 0, m_highZ.get()));
 	CuboidSet trailingLevel = m_occupied.intersection(trailingLevelQuery);
-	int64_t trailingLevelOccupiedVolume = trailingLevel.volume();
-	int64_t notTrailingLevelOccupiedVolume = m_occupied.volume() - trailingLevelOccupiedVolume;
-	int64_t notTrailingLevelFluidVolume = m_volume - (notTrailingLevelOccupiedVolume * Config::maxPointVolume.get());
+	PointVolume trailingLevelOccupiedVolume = trailingLevel.volume();
+	PointVolume notTrailingLevelOccupiedVolume = m_occupied.volume() - trailingLevelOccupiedVolume;
+	int64_t notTrailingLevelFluidVolume = m_volume - (notTrailingLevelOccupiedVolume.get() * Config::maxPointVolume.get());
 	return m_volume - notTrailingLevelFluidVolume;
 }
 int64_t FluidGroup::trailingLevelFluidVolumePerPoint() const
 {
 	if(m_highZ == m_lowZ)
-		return m_volume / m_occupied.volume();
+		return m_volume / m_occupied.volume().get();
 	Cuboid trailingLevelQuery = m_flowingUp ?
 		Cuboid::create(Point3D{Distance::max(), Distance::max(), m_lowZ}, Point3D::create(0, 0, m_lowZ.get())) :
 		Cuboid::create(Point3D{Distance::max(), Distance::max(), m_highZ}, Point3D::create(0, 0, m_highZ.get()));
 	CuboidSet trailingLevel = m_occupied.intersection(trailingLevelQuery);
-	int64_t trailingLevelOccupiedVolume = trailingLevel.volume();
-	int64_t notTrailingLevelOccupiedVolume = m_occupied.volume() - trailingLevelOccupiedVolume;
-	int64_t notTrailingLevelFluidVolume = notTrailingLevelOccupiedVolume * Config::maxPointVolume.get();
-	int64_t output = (m_volume - notTrailingLevelFluidVolume) / trailingLevelOccupiedVolume;
+	PointVolume trailingLevelOccupiedVolume = trailingLevel.volume();
+	PointVolume notTrailingLevelOccupiedVolume = m_occupied.volume() - trailingLevelOccupiedVolume;
+	int64_t notTrailingLevelFluidVolume = notTrailingLevelOccupiedVolume.get() * Config::maxPointVolume.get();
+	int64_t output = (m_volume - notTrailingLevelFluidVolume) / trailingLevelOccupiedVolume.get();
 	assert(output <= Config::maxPointVolume.get() || m_occupied.volume() * Config::maxPointVolume.get() < m_volume);
 	return output;
 }
-int64_t FluidGroup::countPointsOnSurface(Area& area) const
+PointVolume FluidGroup::countPointsOnSurface(Area& area) const
 {
 	return area.getSpace().m_exposedToSky.get().queryGetIntersection(m_occupied).volume();
 }
@@ -347,7 +347,7 @@ int64_t FluidGroup::getVolume(const CuboidSet& query) const
 	if(m_highZ == m_lowZ)
 	{
 		CuboidSet intersection = query.intersection(m_occupied);
-		return (m_volume * intersection.volume() / m_occupied.volume());
+		return (m_volume * intersection.volume().get() / m_occupied.volume().get());
 	}
 	int64_t output{0};
 	Cuboid queryBoundry = query.boundry();
@@ -356,10 +356,10 @@ int64_t FluidGroup::getVolume(const CuboidSet& query) const
 		Cuboid::create(Point3D{Distance::max(), Distance::max(), m_lowZ}, Point3D::create(0, 0, m_lowZ.get())) :
 		Cuboid::create(Point3D{Distance::max(), Distance::max(), m_highZ}, Point3D::create(0, 0, m_highZ.get()));
 	CuboidSet trailingLevel = selected.intersection(trailingLevelQuery);
-	int64_t trailingLevelOccupiedVolume = trailingLevel.volume();
-	int64_t notTrailingLevelOccupiedVolume = selected.volume() - trailingLevelOccupiedVolume;
-	output += notTrailingLevelOccupiedVolume * Config::maxPointVolume.get();
-	output += trailingLevelOccupiedVolume * trailingLevelFluidVolumePerPoint();
+	PointVolume trailingLevelOccupiedVolume = trailingLevel.volume();
+	PointVolume notTrailingLevelOccupiedVolume = selected.volume() - trailingLevelOccupiedVolume;
+	output += notTrailingLevelOccupiedVolume.get() * Config::maxPointVolume.get();
+	output += trailingLevelOccupiedVolume.get() * trailingLevelFluidVolumePerPoint();
 	return output;
 }
 void FluidGroup::removeFullFrom(CuboidSet& query) const
@@ -451,5 +451,5 @@ CuboidSet FluidGroup::intersectionWithFull(const CuboidSet& query) const
 }
 bool FluidGroup::isOverFull() const
 {
-	return Config::maxPointVolume < m_volume / m_occupied.volume();
+	return Config::maxPointVolume < m_volume / m_occupied.volume().get();
 }

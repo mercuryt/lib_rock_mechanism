@@ -3,7 +3,7 @@
 #include "../rtreeHelpers/rtreeHelpers.h"
 #include "../area/area.h"
 
-CuboidSet Space::move_queryPathable(const Cuboid cuboid, const MoveTypeId moveType) const
+CuboidSet Space::move_queryPathable(Cuboid cuboid, MoveTypeId moveType) const
 {
 	CuboidSet output;
 	if(MoveType::getFly(moveType))
@@ -13,7 +13,7 @@ CuboidSet Space::move_queryPathable(const Cuboid cuboid, const MoveTypeId moveTy
 		int climb = MoveType::getClimb(moveType);
 		// Add on top of solid cuboids.
 		Cuboid cuboidShiftedDownOne = cuboid.maybeShifted(Facing6::Below, {1});
-		m_solid.queryForEachCuboid(cuboidShiftedDownOne, [&](const Cuboid solidCuboid){
+		m_solid.queryForEachCuboid(cuboidShiftedDownOne, [&](Cuboid solidCuboid){
 			if(solidCuboid.m_high.z != m_sizeZ - 1)
 			{
 				Cuboid above = solidCuboid.intersection(cuboidShiftedDownOne).getFaceAbove();
@@ -25,7 +25,7 @@ CuboidSet Space::move_queryPathable(const Cuboid cuboid, const MoveTypeId moveTy
 		if(cuboid.m_low.z != 0)
 			cuboidExtendedDownOne.m_low.z = cuboid.m_low.z - 1;
 		// Add features, both on and in.
-		m_features.queryForEachWithCuboids(cuboidExtendedDownOne, [&](const Cuboid featureCuboid, const PointFeature feature){
+		m_features.queryForEachWithCuboids(cuboidExtendedDownOne, [&](Cuboid featureCuboid, const PointFeature feature){
 			const PointFeatureType& type = PointFeatureType::byId(feature.pointFeatureType);
 			if(featureCuboid.m_high.z != m_sizeZ - 1 && type.canStandAbove)
 			{
@@ -44,12 +44,12 @@ CuboidSet Space::move_queryPathable(const Cuboid cuboid, const MoveTypeId moveTy
 			// Add any point which is horizontally adjacent to a wall.
 			Cuboid expanded = cuboid.inflated({1});
 			CuboidSet walls = m_solid.queryGetAllCuboids(expanded);
-			m_features.queryForEachWithCuboids(expanded, [&](const Cuboid featureCuboid, const PointFeature feature){
+			m_features.queryForEachWithCuboids(expanded, [&](Cuboid featureCuboid, const PointFeature feature){
 				if(PointFeatureType::byId(feature.pointFeatureType).blocksEntrance)
 					walls.add(featureCuboid);
 			});
 			Cuboid spaceBoundry = boundry();
-			for(const Cuboid wall : walls)
+			for(Cuboid wall : walls)
 			{
 				Cuboid adjacentToWall = wall.inflatedHorizontal({1}).intersection(spaceBoundry);
 				output.maybeAdd(adjacentToWall);
@@ -61,10 +61,10 @@ CuboidSet Space::move_queryPathable(const Cuboid cuboid, const MoveTypeId moveTy
 	{
 		const bool breathless = MoveType::getBreathless(moveType);
 		const SmallSet<FluidTypeId>& breathable = MoveType::getBreathableFluids(moveType);
-		m_fluid.queryForEachWithCuboids(cuboid, [&](const Cuboid fluidCuboid, const FluidData fluidData){
+		m_fluid.queryForEachWithCuboids(cuboid, [&](Cuboid fluidCuboid, const FluidData fluidData){
 			auto found = swimData.find(fluidData.type);
 			int64_t volumeOfFluidInCuboid = m_area.m_hasFluidGroups.byId(fluidData.group).getVolume(CuboidSet::create(cuboid));
-			CollisionVolume perBlockVolume{(CollisionVolumeWidth)(volumeOfFluidInCuboid / cuboid.intersection(fluidCuboid).volume())};
+			CollisionVolume perBlockVolume{(CollisionVolumeWidth)(volumeOfFluidInCuboid / cuboid.intersection(fluidCuboid).volume().get())};
 			bool canEnter = found != swimData.end() && found->second <= perBlockVolume;
 			if(canEnter)
 			{
@@ -157,7 +157,7 @@ CuboidSet Space::move_queryPathable(const Cuboid cuboid, const MoveTypeId moveTy
 	if(!output.empty())
 	{
 		CuboidSet unpathable = m_solid.queryGetIntersection(output);
-		m_features.queryForEachWithCuboids(output, [&](const Cuboid featureCuboid, const PointFeature feature){
+		m_features.queryForEachWithCuboids(output, [&](Cuboid featureCuboid, const PointFeature feature){
 			if(feature.blocksEntrance())
 				unpathable.maybeAdd(featureCuboid.intersection(cuboid));
 		});
@@ -167,7 +167,7 @@ CuboidSet Space::move_queryPathable(const Cuboid cuboid, const MoveTypeId moveTy
 	}
 	return output;
 }
-SmallSet<Cuboid> Space::move_splitCuboidByPartitions(const Cuboid cuboid) const
+SmallSet<Cuboid> Space::move_splitCuboidByPartitions(Cuboid cuboid) const
 {
 	SmallSet<Cuboid> output;
 	CuboidSet partitions = m_features.queryGetAllCuboidsWithCondition(cuboid, [&](const PointFeature feature){
@@ -175,13 +175,13 @@ SmallSet<Cuboid> Space::move_splitCuboidByPartitions(const Cuboid cuboid) const
 	});
 	// Get horizontal slices.
 	SmallSet<Cuboid> partitionsSeperated;
-	for(const Cuboid partitionCuboid : partitions)
+	for(Cuboid partitionCuboid : partitions)
 		partitionsSeperated.insertAll(partitionCuboid.sliceAtEachZ());
 	// Sort by z, descendnig.
-	partitionsSeperated.sortUnaryDescending([&](const Cuboid partitionedCuboid){ return partitionedCuboid.m_high.z; });
+	partitionsSeperated.sortUnaryDescending([&](Cuboid partitionedCuboid){ return partitionedCuboid.m_high.z; });
 	CuboidSet remainder = CuboidSet::create(cuboid);
 	// For each partition remove the space above it from remainder and add it to output.
-	for(const Cuboid partitionCuboid : partitionsSeperated)
+	for(Cuboid partitionCuboid : partitionsSeperated)
 	{
 		Cuboid query = partitionCuboid;
 		query.m_high.z = cuboid.m_high.z;
@@ -192,7 +192,7 @@ SmallSet<Cuboid> Space::move_splitCuboidByPartitions(const Cuboid cuboid) const
 	output.insertAll(remainder.m_cuboids);
 	return output;
 }
-bool Space::move_cuboidCanBeEnteredFrom(const Cuboid from, const Cuboid to, const MoveTypeId moveType) const
+bool Space::move_cuboidCanBeEnteredFrom(Cuboid from, Cuboid to, MoveTypeId moveType) const
 {
 	bool overlapZ = to.m_low.z <= from.m_high.z && to.m_high.z >= from.m_low.z;
 	if(overlapZ)
@@ -236,14 +236,14 @@ bool Space::move_cuboidCanBeEnteredFrom(const Cuboid from, const Cuboid to, cons
 		return false;
 	return RTreeHelpers::queryAnyNotWithConditionNonOverlaping(m_features, aboveFiltered, [&](const PointFeature feature){ return feature.blocksVerticalTravel(); });
 }
-bool Space::move_partitionExistsBetween(const Cuboid a, const Cuboid b) const
+bool Space::move_partitionExistsBetween(Cuboid a, Cuboid b) const
 {
 	if(a.overlapZ(b))
 		return false;
 	Cuboid high = (a.m_low.z > b.m_high.z) ? a : b;
-	return m_features.queryAnyWithCondition(high.getFaceBelow(), [](const PointFeature feature) { return feature.blocksVerticalTravel(); });
+	return m_features.queryAnyWithCondition(high.getFaceBelow(), [](PointFeature feature) { return feature.blocksVerticalTravel(); });
 }
-bool Space::move_canSwimInAny(const Cuboid cuboid, const MoveTypeId moveType) const
+bool Space::move_canSwimInAny(Cuboid cuboid, MoveTypeId moveType) const
 {
 	const auto& swimData = MoveType::getSwim(moveType);
 	bool result = false;
@@ -253,8 +253,8 @@ bool Space::move_canSwimInAny(const Cuboid cuboid, const MoveTypeId moveType) co
 		auto found = swimData.find(data.type);
 		if(found == swimData.end())
 			return;
-		int64_t volumeOfFluidInCuboid = m_area.m_hasFluidGroups.byId(data.group).getVolume(CuboidSet::create(cuboid));
-		if(found->second.get() <= volumeOfFluidInCuboid / cuboid.getFaceBelow().volume())
+		uint64_t volumeOfFluidInCuboid = m_area.m_hasFluidGroups.byId(data.group).getVolume(CuboidSet::create(cuboid));
+		if(found->second.get() <= (int)(volumeOfFluidInCuboid / cuboid.getFaceBelow().volume().get()))
 			result = true;
 	});
 	return result;

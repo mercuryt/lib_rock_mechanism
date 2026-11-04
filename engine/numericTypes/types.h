@@ -108,6 +108,14 @@ public:
 };
 inline void to_json(Json& data, const CollisionVolume& index) { data = index.get(); }
 inline void from_json(const Json& data, CollisionVolume& index) { index = CollisionVolume::create(data.get<CollisionVolumeWidth>()); }
+using PointVolumeWidth = int64_t;
+class PointVolume : public StrongInteger<PointVolume, PointVolumeWidth, INT64_MAX, 0>
+{
+public:
+	struct Hash { [[nodiscard]] size_t operator()(const PointVolume index) const { return index.get(); } };
+};
+inline void to_json(Json& data, const PointVolume& index) { data = index.get(); }
+inline void from_json(const Json& data, PointVolume& index) { index = PointVolume::create(data.get<PointVolumeWidth>()); }
 
 class Mass;
 class Density;
@@ -193,7 +201,10 @@ inline void to_json(Json& data, const DistanceSquared& index) { data = index.get
 inline void from_json(const Json& data, DistanceSquared& index) { index = DistanceSquared::create(data.get<DistanceSquaredWidth>()); }
 
 using DistanceWidth = int16_t;
-class Distance : public StrongInteger<Distance, DistanceWidth, std::numeric_limits<DistanceWidth>::max(), 0>
+// The longest representable distance is int16_max, a line with slope 1,1,1 and length int16_max has x,y,z components all equal to 18,918.
+// Rounded down to 18000.
+constexpr int distanceMax = 18000;
+class Distance : public StrongInteger<Distance, DistanceWidth, distanceMax, 0>
 {
 public:
 	[[nodiscard]] constexpr DistanceFractional toFloat() const;
@@ -203,10 +214,20 @@ public:
 inline void to_json(Json& data, const Distance& index) { data = index.get(); }
 inline void from_json(const Json& data, Distance& index) { index = Distance::create(data.get<DistanceWidth>()); }
 
+using LongDistanceWidth = int32_t;
+class LongDistance : public StrongInteger<LongDistance, LongDistanceWidth, std::numeric_limits<LongDistanceWidth>::max(), 0>
+{
+public:
+	struct Hash { [[nodiscard]] size_t operator()(const Distance index) const { return index.get(); } };
+};
+inline void to_json(Json& data, const LongDistance& index) { data = index.get(); }
+inline void from_json(const Json& data, LongDistance& index) { index = LongDistance::create(data.get<LongDistanceWidth>()); }
+
 class DistanceFractional : public StrongFloat<DistanceFractional>
 {
 public:
 	[[nodiscard]] constexpr Distance toInt() const { return Distance::create(std::round(data)); }
+	[[nodiscard]] constexpr DistanceSquared toSquaredInt() const { return DistanceSquared::create(std::round(data * data)); }
 	struct Hash { [[nodiscard]] size_t operator()(const DistanceFractional index) const { return index.get(); } };
 	static DistanceFractional create(const Distance distance) { return {(float)distance.get()}; }
 	static DistanceFractional create(const float distance) { return {distance}; }

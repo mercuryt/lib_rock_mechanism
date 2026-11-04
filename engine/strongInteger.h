@@ -64,10 +64,10 @@ struct StrongInteger
 		data *= other;
 		return static_cast<Derived&>(*this);
 	}
-	constexpr Derived& operator*=(const This other) { return (*this) *= other.data; }
+	constexpr Derived& operator*=(This other) { return (*this) *= other.data; }
 	template<Numeric Other>
-	constexpr Derived& operator/=(const Other other) { assert(other != 0); assert(exists()); data /= other; return static_cast<Derived&>(*this); }
-	constexpr Derived& operator/=(const This other) { assert(other.exists()); assert(other != 0); (*this) /= other.data; }
+	constexpr Derived& operator/=(Other other) { assert(other != 0); assert(exists()); data /= other; return static_cast<Derived&>(*this); }
+	constexpr Derived& operator/=(This other) { assert(other.exists()); assert(other != 0); (*this) /= other.data; }
 	[[nodiscard]] constexpr T get() const { return data; }
 	[[nodiscard]] T& getReference() { return data; }
 	[[nodiscard]] constexpr static Derived create(const T& d){ Derived der; der.set(d); return der; }
@@ -76,25 +76,27 @@ struct StrongInteger
 	[[nodiscard]] constexpr static Derived max() { return Derived::create(NULL_VALUE - 1); }
 	[[nodiscard]] constexpr static Derived min() { return Derived::create(MIN_VALUE); }
 	[[nodiscard]] constexpr Derived absoluteValue() const { assert(exists()); return Derived::create(std::abs(data)); }
+	[[nodiscard]] constexpr Derived midPoint(This other) const { assert(exists()); return Derived::create(std::midpoint(data, other.data)); }
 	[[nodiscard]] constexpr bool exists() const { return data != NULL_VALUE; }
 	[[nodiscard]] constexpr bool empty() const { return data == NULL_VALUE; }
-	[[nodiscard]] constexpr bool modulusIsZero(const This other) const { assert(exists()); return data % other.data == 0; }
-	[[nodiscard]] constexpr Derived operator++(int) { assert(exists()); assert(data != NULL_VALUE); T d = data; ++data; return Derived::create(d); }
+	[[nodiscard]] constexpr bool modulusIsZero(This other) const { assert(exists()); return data % other.data == 0; }
+	[[nodiscard]] constexpr Derived difference(This other) const { assert(exists()); return Derived::create(std::abs(data - other.data)); }
+ 	[[nodiscard]] constexpr Derived operator++(int) { assert(exists()); assert(data != NULL_VALUE); T d = data; ++data; return Derived::create(d); }
 	[[nodiscard]] constexpr Derived operator--(int) { assert(exists()); assert(data != MIN_VALUE); T d = data; --data; return Derived::create(d); }
-	[[nodiscard]] constexpr bool operator==(const This other) const { return other.data == data; }
-	[[nodiscard]] constexpr bool operator!=(const This other) const { return other.data != data; }
+	[[nodiscard]] constexpr bool operator==(This other) const { return other.data == data; }
+	[[nodiscard]] constexpr bool operator!=(This other) const { return other.data != data; }
 	template<Numeric Other>
-	[[nodiscard]] constexpr bool operator==(const Other other) const { return (T)other == data; }
+	[[nodiscard]] constexpr bool operator==(Other other) const { return (T)other == data; }
 	template<Numeric Other>
-	[[nodiscard]] constexpr bool operator!=(const Other other) const { return (T)other != data; }
+	[[nodiscard]] constexpr bool operator!=(Other other) const { return (T)other != data; }
 	[[nodiscard]] constexpr std::strong_ordering operator<=>(const This o) const { assert(exists()); assert(o.exists()); return data <=> o.data; }
 	template<Numeric Other>
 	[[nodiscard]] constexpr std::strong_ordering operator<=>(const Other other) const { return data <=> (T)other; }
 	GDB_CALLABLE constexpr std::string toS() const { return std::to_string(data); }
 	GDB_CALLABLE constexpr std::string operator()() const { return toS(); }
-	[[nodiscard]] constexpr Derived operator+(const This other) const { return (*this) + other.data; }
+	[[nodiscard]] constexpr Derived operator+(This other) const { return (*this) + other.data; }
 	template<Numeric Other>
-	[[nodiscard]] constexpr Derived operator+(const Other other) const
+	[[nodiscard]] constexpr Derived operator+(Other other) const
 	{
 		assert(exists());
 		if(other < 0)

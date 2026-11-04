@@ -139,37 +139,6 @@ namespace util
 		if(std::ranges::find(vector, value) == vector.end())
 			vector.push_back(value);
 	}
-	inline Facing4 getFacingForAdjacentOffset(int adjacentOffset)
-	{
-		switch(adjacentOffset)
-		{
-			case 6:
-			case 7:
-			case 8:
-			case 12:
-			case 14:
-			case 15:
-			case 23:
-			case 24:
-			case 25:
-				return Facing4::West;
-			case 0:
-			case 1:
-			case 2:
-			case 9:
-			case 10:
-			case 16:
-				return Facing4::East;
-			case 5:
-			case 11:
-			case 19:
-			case 22:
-				return Facing4::South;
-			default:
-				return Facing4::North;
-
-		}
-	}
 	inline std::chrono::microseconds getCurrentTimeInMicroSeconds()
 	{
 		auto now = std::chrono::high_resolution_clock::now();

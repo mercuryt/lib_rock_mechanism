@@ -91,7 +91,7 @@ namespace areaBuilderUtil
 		Space& space = area.getSpace();
 		Cuboid cuboid(high, low);
 		assert(!space.fluid_any(cuboid));
-		space.fluid_add(CuboidSet::create(cuboid), cuboid.volume() * Config::maxPointVolume.get(), fluidType);
+		space.fluid_add(CuboidSet::create(cuboid), cuboid.volume().get() * Config::maxPointVolume.get(), fluidType);
 		space.prepareRtrees();
 	}
 	inline void validateAllPointFluids(Area& area)
