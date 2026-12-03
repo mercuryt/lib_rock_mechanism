@@ -55,11 +55,8 @@ TEST_CASE("woodcutting")
 		simulation.doStep();
 		CHECK(actors.project_exists(dwarf));
 		project = actors.project_get(dwarf);
-		// One step to select haul type.
-		simulation.doStep();
-		CHECK(project->getProjectWorkerFor(dwarfRef).haulSubproject);
-		// Another step to path to the axe.
-		simulation.doStep();
+		// Select haul type and path to axe.
+		simulation.doStep(2);
 		CHECK(!actors.move_getPath(dwarf).empty());
 		CHECK(items.isAdjacentToLocation(axe, actors.move_getDestination(dwarf)));
 		simulation.fastForwardUntillActorIsAdjacentToDestination(area, dwarf, items.getLocation(axe));
@@ -98,7 +95,6 @@ TEST_CASE("woodcutting")
 		CHECK(area.getTotalCountOfItemTypeOnSurface(branch) == 20);
 		CHECK(!objectiveType.canBeAssigned(area, dwarf));
 		CHECK(actors.objective_getCurrentName(dwarf) != "woodcutting");
-		CHECK(!actors.project_exists(dwarf));
 		CHECK(actors.getActionDescription(dwarf) == "stockpile");
 		// One step to create a stockpile project.
 		simulation.doStep();

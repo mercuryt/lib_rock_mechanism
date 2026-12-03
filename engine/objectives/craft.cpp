@@ -99,19 +99,20 @@ Json CraftPathRequest::toJson() const
 	return output;
 }
 // ObjectiveType.
-CraftObjectiveType::CraftObjectiveType(const Json& data, [[maybe_unused]] DeserializationMemo& deserializationMemo) : m_skillType(data["skillType"].get<SkillTypeId>()) { }
+CraftObjectiveType::CraftObjectiveType(const Json& data, DeserializationMemo&) :
+	m_skillType(data["skillType"].get<SkillTypeId>())
+{ }
 bool CraftObjectiveType::canBeAssigned(Area& area, ActorIndex actor) const
 {
 	Actors& actors = area.getActors();
 	// Pilots and passengers onDeck cannot craft.
+	// TODO: crafting on deck should be allowed.
 	if(actors.mount_exists(actor))
 		return false;
 	auto& hasCrafting = area.m_hasCraftingLocationsAndJobs.getForFaction(actors.getFaction(actor));
 	if(!hasCrafting.m_unassignedProjectsBySkill.contains(m_skillType))
-	{
 		// No jobs needing this skill.
 		return false;
-	}
 	// Check if there are any locations designated for this step category.
 	for(CraftJob* craftJob : hasCrafting.m_unassignedProjectsBySkill[m_skillType])
 	{

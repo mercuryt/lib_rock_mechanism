@@ -29,9 +29,9 @@ class CraftStepTypeCategory final
 	StrongVector<std::string, CraftStepTypeCategoryId> m_name;
 
 public:
-	static void create(std::string name);
+	static void create(const std::string& name);
 	[[nodiscard]] static CraftStepTypeCategoryId size();
-	[[nodiscard]] static CraftStepTypeCategoryId byName(const std::string name);
+	[[nodiscard]] static CraftStepTypeCategoryId byName(const std::string& name);
 	[[nodiscard]] static std::string getName(CraftStepTypeCategoryId id);
 };
 inline CraftStepTypeCategory craftStepTypeCategoryData;
@@ -71,7 +71,7 @@ class CraftStepProject final : public Project
 	[[nodiscard]] std::vector<ActorReference> getActors() const { return {}; }
 
 public:
-	CraftStepProject(const FactionId faction, Area &area, const Point3D location, const CraftStepType &cst, CraftJob &cj) : Project(faction, area, location, Quantity::create(1)), m_craftStepType(cst), m_craftJob(cj) {}
+	CraftStepProject(FactionId faction, Area &area, Point3D location, const CraftStepType &cst, CraftJob &cj) : Project(faction, area, location, Quantity::create(1)), m_craftStepType(cst), m_craftJob(cj) {}
 	CraftStepProject(const Json &data, DeserializationMemo &deserializationMemo, CraftJob &cj, Area &area);
 	// No toJson needed here, the base class one has everything.
 	[[nodiscard]] int getWorkerCraftScore(ActorIndex actor) const;
@@ -97,21 +97,21 @@ class CraftJobType final
 	StrongVector<std::vector<CraftStepType>, CraftJobTypeId> m_stepTypes;
 
 public:
-	static void create(std::string name, ItemTypeId productType, const Quantity productQuantity, MaterialCategoryTypeId category, std::vector<CraftStepType> stepTypes);
+	static void create(const std::string& name, ItemTypeId productType, const Quantity productQuantity, MaterialCategoryTypeId category, std::vector<CraftStepType> stepTypes);
 	[[nodiscard]] static CraftJobTypeId size();
-	[[nodiscard]] static CraftJobTypeId byName(const std::string name);
-	[[nodiscard]] static std::string getName(const CraftJobTypeId id);
-	[[nodiscard]] static ItemTypeId getProductType(const CraftJobTypeId id);
-	[[nodiscard]] static Quantity getProductQuantity(const CraftJobTypeId id);
-	[[nodiscard]] static MaterialCategoryTypeId getMaterialTypeCategory(const CraftJobTypeId id);
-	[[nodiscard]] static std::vector<CraftStepType> &getStepTypes(const CraftJobTypeId id);
+	[[nodiscard]] static CraftJobTypeId byName(const std::string& name);
+	[[nodiscard]] static std::string getName(CraftJobTypeId id);
+	[[nodiscard]] static ItemTypeId getProductType(CraftJobTypeId id);
+	[[nodiscard]] static Quantity getProductQuantity(CraftJobTypeId id);
+	[[nodiscard]] static MaterialCategoryTypeId getMaterialTypeCategory(CraftJobTypeId id);
+	[[nodiscard]] static std::vector<CraftStepType> &getStepTypes(CraftJobTypeId id);
 };
 inline CraftJobType craftJobTypeData;
 // Make a specific product.
 struct CraftJob final
 {
 	CraftJobTypeId craftJobType;
-	HasCraftingLocationsAndJobsForFaction &hasCraftingLocationsAndJobs;
+	HasCraftingLocationsAndJobsForFaction& hasCraftingLocationsAndJobs;
 	ItemReference workPiece;
 	MaterialTypeId materialType;
 	std::vector<CraftStepType>::const_iterator stepIterator;
@@ -120,9 +120,9 @@ struct CraftJob final
 	int totalSkillPoints = 0;
 	Reservable reservable;
 	// If work piece is provided then this is an upgrade job.
-	CraftJob(const CraftJobTypeId cjt, HasCraftingLocationsAndJobsForFaction &hclaj, const ItemIndex wp, const MaterialTypeId mt, int msl);
+	CraftJob(CraftJobTypeId cjt, HasCraftingLocationsAndJobsForFaction& hclaj, ItemIndex wp, MaterialTypeId mt, int msl);
 	// No work piece provided is a create job.
-	CraftJob(const CraftJobTypeId cjt, HasCraftingLocationsAndJobsForFaction &hclaj, const MaterialTypeId mt, int msl) :
+	CraftJob(CraftJobTypeId cjt, HasCraftingLocationsAndJobsForFaction& hclaj, MaterialTypeId mt, int msl) :
 		craftJobType(cjt),
 		hasCraftingLocationsAndJobs(hclaj),
 		materialType(mt),
@@ -132,39 +132,39 @@ struct CraftJob final
 	{
 		stepIterator = CraftJobType::getStepTypes(craftJobType).begin();
 	}
-	CraftJob(const Json &data, DeserializationMemo &deserializationMemo, HasCraftingLocationsAndJobsForFaction &hclaj, Area &area);
+	CraftJob(const Json &data, DeserializationMemo &deserializationMemo, HasCraftingLocationsAndJobsForFaction& hclaj, Area &area);
 	[[nodiscard]] Json toJson() const;
 	[[nodiscard]] Quality getQuality() const;
 	[[nodiscard]] Step getStep() const;
 	[[nodiscard]] bool operator==(const CraftJob& other) { return &other == this; }
 	[[nodiscard]] std::string describe() const;
 };
-inline void to_json(Json &data, const CraftJob *const &craftJob) { data = reinterpret_cast<uintptr_t>(craftJob); }
+inline void to_json(Json& data, const CraftJob* const& craftJob) { data = reinterpret_cast<uintptr_t>(craftJob); }
 // To be used by Area.
 class HasCraftingLocationsAndJobsForFaction final
 {
-	// TODO: This should be an rtree.
 	SmallMap<CraftStepTypeCategoryId, SmallSet<Point3D>> m_locationsByCategory;
 	SmallMap<Point3D, std::vector<CraftStepTypeCategoryId>> m_stepTypeCategoriesByLocation;
-	SmallMap<CraftStepTypeCategoryId, std::vector<CraftJob *>> m_unassignedProjectsByStepTypeCategory;
-	SmallMap<SkillTypeId, std::vector<CraftJob *>> m_unassignedProjectsBySkill;
+	SmallMap<CraftStepTypeCategoryId, std::vector<CraftJob*>> m_unassignedProjectsByStepTypeCategory;
+	SmallMap<SkillTypeId, std::vector<CraftJob*>> m_unassignedProjectsBySkill;
 	std::list<CraftJob> m_jobs;
-	Area &m_area;
+	// TODO: Area should not be stored here.
+	Area& m_area;
 	FactionId m_faction;
 
 public:
-	HasCraftingLocationsAndJobsForFaction(const FactionId f, Area &a) : m_area(a), m_faction(f) {}
-	HasCraftingLocationsAndJobsForFaction(const Json &data, DeserializationMemo &deserializationMemo, const FactionId f);
-	void loadWorkers(const Json& data, DeserializationMemo &deserializationMemo);
+	HasCraftingLocationsAndJobsForFaction(FactionId f, Area& a) : m_area(a), m_faction(f) {}
+	HasCraftingLocationsAndJobsForFaction(const Json& data, DeserializationMemo& deserializationMemo, FactionId faction, Area& area);
+	void loadWorkers(const Json& data, DeserializationMemo& deserializationMemo);
 	[[nodiscard]] Json toJson() const;
 	// To be used by the player.
-	void addLocation(CraftStepTypeCategoryId craftStepTypeCategory, const Point3D point);
+	void addLocation(CraftStepTypeCategoryId craftStepTypeCategory, Point3D point);
 	// To be used by the player.
-	void removeLocation(CraftStepTypeCategoryId craftStepTypeCategory, const Point3D point);
+	void removeLocation(CraftStepTypeCategoryId craftStepTypeCategory, Point3D point);
 	// To be used by invalidating events such as set solid.
-	void maybeRemoveCuboid(const Cuboid cuboid);
+	void maybeRemoveCuboid(Cuboid cuboid);
 	// designate something to be crafted.
-	void addJob(const CraftJobTypeId craftJobType, const MaterialTypeId materialType, const Quantity quantity, int minimumSkillLevel = 0);
+	void addJob(CraftJobTypeId craftJobType, MaterialTypeId materialType, Quantity quantity, int minimumSkillLevel = 0);
 	void cloneJob(CraftJob& craftJob);
 	// Undo an addJob order.
 	void removeJob(CraftJob& craftJob);
@@ -178,9 +178,9 @@ public:
 	void unindexUnassigned(CraftJob& craftJob);
 	void maybeUnindexUnassigned(CraftJob& craftJob);
 	// To be called when all steps are complete.
-	void jobComplete(CraftJob& craftJob, const Point3D location);
+	void jobComplete(CraftJob& craftJob, Point3D location);
 	// Generate a project step for craftJob and dispatch the worker from objective.
-	void makeAndAssignStepProject(CraftJob& craftJob, const Point3D location, CraftObjective& objective, ActorIndex actor);
+	void makeAndAssignStepProject(CraftJob& craftJob, Point3D location, CraftObjective& objective, ActorIndex actor);
 	// To be used by the UI.
 	void forEachPoint(auto&& action)
 	{
@@ -190,13 +190,13 @@ public:
 	}
 	[[nodiscard]] bool hasLocationsFor(const CraftJobTypeId craftJobType) const;
 	[[nodiscard]] std::list<CraftJob>& getAllJobs() { return m_jobs; }
-	[[nodiscard]] std::vector<CraftStepTypeCategoryId>& getStepTypeCategoriesForLocation(const Point3D location);
-	[[nodiscard]] CraftStepTypeCategoryId getDisplayStepTypeCategoryForLocation(const Point3D location) const;
-	[[nodiscard]] SmallSet<Point3D>& getLocationsForCategoryType(const CraftStepTypeCategoryId category) { return m_locationsByCategory[category]; }
+	[[nodiscard]] std::vector<CraftStepTypeCategoryId>& getStepTypeCategoriesForLocation(Point3D location);
+	[[nodiscard]] CraftStepTypeCategoryId getDisplayStepTypeCategoryForLocation(Point3D location) const;
+	[[nodiscard]] SmallSet<Point3D>& getLocationsForCategoryType(CraftStepTypeCategoryId category) { return m_locationsByCategory[category]; }
 	// May return nullptr;
-	[[nodiscard]] std::pair<CraftJob*, Point3D> getJobForAt(ActorIndex actor, const SkillTypeId skillType, const Cuboid cuboid, const SmallSet<CraftJob *> &excludeJobs) const;
-	[[nodiscard]] bool queryAny(const Cuboid cuboid);
-	[[nodiscard]] Point3D queryOne(const Cuboid cuboid, const SkillTypeId skillType, const SkillLevel skillLevel, const FactionId faction, const SmallSet<CraftJob *> &excludeJobs);
+	[[nodiscard]] std::pair<CraftJob*, Point3D> getJobForAt(ActorIndex actor, SkillTypeId skillType, Cuboid cuboid, const SmallSet<CraftJob *> &excludeJobs) const;
+	[[nodiscard]] bool queryAny(Cuboid cuboid);
+	[[nodiscard]] Point3D queryOne(Cuboid cuboid, SkillTypeId skillType, SkillLevel skillLevel, FactionId faction, const SmallSet<CraftJob*>& excludeJobs);
 	friend class CraftObjectiveType;
 	friend class AreaHasCraftingLocationsAndJobs;
 	friend struct CraftJob;
@@ -216,13 +216,13 @@ public:
 	void load(const Json &data, DeserializationMemo &deserializationMemo);
 	void loadWorkers(const Json &data, DeserializationMemo &deserializationMemo);
 	[[nodiscard]] Json toJson() const;
-	void addFaction(const FactionId faction) { m_data.try_emplace(faction, faction, m_area); }
-	void removeFaction(const FactionId faction) { m_data.erase(faction); }
-	void maybeRemoveCuboid(const Cuboid cuboid)
+	void addFaction(FactionId faction) { m_data.try_emplace(faction, faction, m_area); }
+	void removeFaction(FactionId faction) { m_data.erase(faction); }
+	void maybeRemoveCuboid(Cuboid cuboid)
 	{
 		for (auto &pair : m_data)
 			pair.second.maybeRemoveCuboid(cuboid);
 	}
 	void clearReservations();
-	[[nodiscard]] HasCraftingLocationsAndJobsForFaction& getForFaction(const FactionId faction);
+	[[nodiscard]] HasCraftingLocationsAndJobsForFaction& getForFaction(FactionId faction);
 };

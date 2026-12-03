@@ -747,7 +747,7 @@ Project::Project(const Json& data, DeserializationMemo& deserializationMemo, Are
 	m_tryToHaulThreadedTask(area.m_threadedTaskEngine),
 	m_tryToAddWorkersThreadedTask(area.m_threadedTaskEngine),
 	m_canReserve(data["faction"].get<FactionId>()),
-	m_area(deserializationMemo.area(data["area"])), m_faction(data["faction"].get<FactionId>()),
+	m_area(area), m_faction(data["faction"].get<FactionId>()),
 	m_location(data["location"].get<Point3D>()), m_haulRetries(data["haulRetries"].get<Quantity>()),
 	m_minimumMoveSpeed(data["minimumMoveSpeed"].get<Speed>()),
 	m_maxWorkers(data["maxWorkers"].get<Quantity>()),

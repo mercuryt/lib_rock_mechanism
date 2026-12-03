@@ -151,6 +151,7 @@ class Actors final : public Portables<Actors, ActorIndex, ActorReferenceIndex, t
 	void moveIndex(ActorIndex oldIndex, ActorIndex newIndex);
 #ifdef Debug
 	bool m_noWander = false;
+	bool m_assertNoWander = false;
 #endif
 public:
 	Actors(Area& area);
@@ -721,7 +722,7 @@ public:
 	// For debugging.
 	void log(ActorIndex index) const;
 	void satisfyNeeds(ActorIndex index);
-	void noWander(); // To be used in tests to prevent accidentally getting to the right place.
+	void noWander(bool assert = false); // To be used in tests to prevent accidentally getting to the right place.
 	friend class MoveEvent;
 	friend class AttackCoolDownEvent;
 	friend class SupressedNeed;

@@ -107,6 +107,7 @@ struct Cuboid
 	[[nodiscard]] bool overlapY(Cuboid other) const;
 	[[nodiscard]] bool overlapZ(Cuboid other) const;
 	[[nodiscard]] PointVolume volume() const { return {(PointVolumeWidth)sizeX().get() * (PointVolumeWidth)sizeY().get() * (PointVolumeWidth)sizeZ().get()}; }
+	[[nodiscard]] PointVolume totalVolume(Cuboid other) const;
 	[[nodiscard]] bool empty() const { return m_high.empty(); }
 	[[nodiscard]] bool exists() const { return m_high.exists(); }
 	[[nodiscard]] bool operator==(Cuboid cuboid) const { return m_low == cuboid.m_low && m_high == cuboid.m_high; }

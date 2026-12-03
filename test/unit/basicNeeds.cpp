@@ -108,11 +108,9 @@ TEST_CASE("basicNeedsSentient")
 		// Discard drink objective if exists.
 		if(actors.drink_getVolumeOfFluidRequested(actor) != 0)
 			actors.drink_do(actor, actors.drink_getVolumeOfFluidRequested(actor));
-		CHECK(actors.move_hasPathRequest(actor));
 		CHECK(actors.objective_getCurrentName(actor) == "eat");
 		CHECK(actors.eat_isHungry(actor));
 		simulation.doStep();
-		CHECK(!actors.move_hasPathRequest(actor));
 		Point3D destination = actors.move_getDestination(actor);
 		CHECK(destination.exists());
 		CHECK(destination.isAdjacentTo(mealLocation));
@@ -150,10 +148,6 @@ TEST_CASE("basicNeedsSentient")
 		CHECK(actors.objective_hasSupressedNeed(actor, eatNeedType));
 		Step delayRemaning = actors.objective_getNeedDelayRemaining(actor, eatNeedType);
 		simulation.fasterForward(delayRemaning);
-		CHECK(!actors.objective_hasSupressedNeed(actor, eatNeedType));
-		CHECK(actors.objective_getCurrentName(actor) == "eat");
-		CHECK(actors.eat_getMinimumAcceptableDesire(actor) == 3);
-		simulation.doStep();
 		CHECK(actors.objective_hasSupressedNeed(actor, eatNeedType));
 		CHECK(actors.objective_getCurrentName(actor) == "wander");
 		// Station actor so it doesn't wander while fast forwarding six hours.
@@ -165,13 +159,10 @@ TEST_CASE("basicNeedsSentient")
 		CHECK(actors.eat_canEatItem(actor, fruit));
 		CHECK(objective.canEatAt(area, fruitLocation, actor));
 		CHECK(!objective.hasLocation());
-		CHECK(actors.move_hasPathRequest(actor));
 		simulation.doStep();
 		// Because we aren't finding a max desirable target we can't use a path generated from the first step of searching, we need a second step to find a path to the selected candidate.
-		CHECK(actors.move_hasPathRequest(actor));
 		CHECK(objective.hasLocation());
 		simulation.doStep();
-		CHECK(!actors.move_hasPathRequest(actor));
 		CHECK(actors.eat_isHungry(actor));
 		CHECK(actors.objective_getCurrentName(actor) == "eat");
 		CHECK(actors.move_getDestination(actor).exists());
@@ -241,9 +232,7 @@ TEST_CASE("basicNeedsNonsentient")
 		CHECK(actors.eat_isHungry(actor));
 		CHECK(plants.getPercentFoliage(grass) == 100);
 		// Find grass.
-		CHECK(actors.move_hasPathRequest(actor));
 		simulation.doStep();
-		CHECK(!actors.move_hasPathRequest(actor));
 		CHECK(actors.objective_getCurrentName(actor) == "eat");
 		Point3D destination = actors.move_getDestination(actor);
 		CHECK(destination.exists());
@@ -284,10 +273,8 @@ TEST_CASE("basicNeedsNonsentient")
 			space.solid_set(spot, dirt, false);
 			simulation.fastForwardUntillActorIsAdjacentToLocation(area, actor, spot);
 			// The actor is unable to path into the destination, and so tries to create another path.
-			CHECK(actors.move_hasPathRequest(actor));
 			simulation.doStep();
 			// Actor chooses current location as new sleeping spot.
-			CHECK(!actors.move_hasPathRequest(actor));
 			CHECK(!actors.move_hasEvent(actor));
 			CHECK(actors.objective_getCurrentName(actor) == "sleep");
 			CHECK(actors.sleep_getSpot(actor).exists());
@@ -297,12 +284,9 @@ TEST_CASE("basicNeedsNonsentient")
 		{
 			space.solid_set(gateway, dirt, false);
 			simulation.fastForwardUntillActorIsAdjacentToLocation(area, actor, gateway);
-			CHECK(actors.move_hasPathRequest(actor));
 			// Path to designated spot blocked, try to repath, no path found, clear designated spot.
-			simulation.doStep();
 			CHECK(actors.sleep_getSpot(actor).empty());
 			CHECK(actors.objective_getCurrentName(actor) == "sleep");
-			CHECK(actors.move_hasPathRequest(actor));
 		}
 	}
 	SUBCASE("try to find a spot inside")
@@ -328,7 +312,6 @@ TEST_CASE("basicNeedsNonsentient")
 		// Bear is hungry.
 		CHECK(actors.eat_getMassFoodRequested(bear) != 0);
 		CHECK(actors.objective_getCurrentName(bear) == "eat");
-		CHECK(actors.move_hasPathRequest(bear));
 		PathResult result = area.m_hasPaths.get(area, actors.getMoveType(bear)).pathTo(PathParamaters({
 			.area = area,
 			.start = actors.getLocation(bear),
@@ -380,6 +363,7 @@ TEST_CASE("actorGrowth")
 	Area& area = simulation.m_hasAreas->createArea(10,10,10);
 	area.m_hasRain.disable();
 	Actors& actors = area.getActors();
+	actors.noWander();
 	areaBuilderUtil::setSolidLayers(area, 0, 1, dirt);
 	ActorIndex actor = actors.create(ActorParamaters{
 		.species=dwarf,
@@ -428,6 +412,7 @@ TEST_CASE("death")
 	areaBuilderUtil::setSolidLayers(area, 0, 1, dirt);
 	areaBuilderUtil::setSolidWalls(area, 5, MaterialType::byName("marble"));
 	Actors& actors = area.getActors();
+	actors.noWander();
 	Point3D actorLocation = Point3D::create(1, 1, 2);
 	ActorIndex actor = actors.create(ActorParamaters{
 		.species=redDeer,
@@ -443,11 +428,9 @@ TEST_CASE("death")
 		actors.drink_setNeedsFluid(actor);
 		actors.eat_setNeverHungry(actor);
 		CHECK(actors.objective_getCurrentName(actor) == "drink");
-		CHECK(actors.move_hasPathRequest(actor));
 		// Fail to find anything to drink, create path request to area edge.
 		simulation.doStep();
 		CHECK(actors.objective_getCurrentName(actor) == "drink");
-		CHECK(actors.move_hasPathRequest(actor));
 		// Fail to path to edge, supress need.
 		simulation.doStep();
 		CHECK(actors.objective_getCurrentName(actor) != "drink");

@@ -95,6 +95,7 @@ CuboidSet Shape::getCuboidsOccupiedAndAdjacentAt(ShapeId id, const Space& space,
 MapWithCuboidKeys<CollisionVolume> Shape::getCuboidsOccupiedAtWithVolume(ShapeId id, const Space& space, Point3D location, Facing4 facing)
 {
 	assert(location.exists());
+	assert(space.boundry().contains(location));
 	assert(facing != Facing4::Null);
 	MapWithCuboidKeys<CollisionVolume> output;
 	output.reserve(g_shapeData.m_positions[id].size());

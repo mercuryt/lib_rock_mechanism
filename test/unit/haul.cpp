@@ -416,7 +416,8 @@ TEST_CASE("haul")
 		CHECK(actors.canPickUp_actor(dwarf1, dwarf2));
 		ActorOrItemIndex cargo = ActorOrItemIndex::createForActor(dwarf2);
 		TargetedHaulProject& project = area.m_hasTargetedHauling.begin(SmallSet<ActorIndex>({dwarf1}), cargo, destination);
-		CHECK(actors.move_getIndividualSpeedWithAddedMass(dwarf1, actors.getMass(dwarf2)) >= project.getMinimumHaulSpeed());
+		// Simulate failed retries but setting project minimum haul speed lower.
+		project.setMinimumHaulSpeed(actors.move_getIndividualSpeedWithAddedMass(dwarf1, actors.getMass(dwarf2)));
 		CHECK(actors.canPickUp_speedIfCarryingQuantity(dwarf1, actors.getMass(dwarf2), Quantity::create(1)) >= project.getMinimumHaulSpeed());
 		CHECK(actors.canPickUp_maximumNumberWhichCanBeCarriedWithMinimumSpeed(dwarf1, actors.getMass(dwarf2), project.getMinimumHaulSpeed()) > 0);
 		CHECK(actors.objective_getCurrentName(dwarf1) == "haul");

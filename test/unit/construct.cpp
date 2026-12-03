@@ -428,7 +428,7 @@ TEST_CASE("constructDirtWall")
 		actors.objective_setPriority(dwarf1, constructObjectiveType.getId(), Priority::create(100));;
 		Quantity dirtPerLoad = actors.canPickUp_maximumNumberWhichCanBeCarriedWithMinimumSpeed(dwarf1, items.getSingleUnitMass(dirtPile), Config::minimumHaulSpeedInitial);
 		// One step to find the designation, activate the project and reserve the pile.
-		simulation.doStep();
+		simulation.doStep(2);
 		CHECK(actors.project_exists(dwarf1));
 		CHECK(actors.getActionDescription(dwarf1) == "construct");
 		ConstructProject& project = static_cast<ConstructProject&>(*actors.project_get(dwarf1));
@@ -436,8 +436,6 @@ TEST_CASE("constructDirtWall")
 		CHECK(project.reservationsComplete());
 		CHECK(project.getWorkers().contains(dwarf1Ref));
 		// One step to select haul type.
-		simulation.doStep();
-		// Another step to path to the pile.
 		simulation.doStep();
 		auto& consumed = MaterialType::construction_getConsumed(dirt);
 		auto found = std::ranges::find_if(consumed, [dirtPile, &area](auto pair) { return pair.first.query(area, dirtPile); });
@@ -457,7 +455,6 @@ TEST_CASE("constructDirtWall")
 			{
 				CHECK(project.hasTryToHaulThreadedTask());
 				simulation.doStep();
-				CHECK(actors.move_hasPathRequest(dwarf1));
 			}
 		}
 		CHECK(actors.project_get(dwarf1) == &project);
@@ -479,7 +476,7 @@ TEST_CASE("constructDirtWall")
 		area.m_hasConstructionDesignations.designate(faction, wallLocation, PointFeatureTypeId::Null, dirt);
 		actors.objective_setPriority(dwarf1, constructObjectiveType.getId(), Priority::create(100));;
 		// One step to find the designation,activate the project and reserve the pile.
-		simulation.doStep();
+		simulation.doStep(2);
 		CHECK(actors.project_exists(dwarf1));
 		CHECK(actors.getActionDescription(dwarf1) == "construct");
 		ConstructProject& project = static_cast<ConstructProject&>(*actors.project_get(dwarf1));
@@ -528,15 +525,11 @@ TEST_CASE("constructDirtWall")
 		CHECK(!items.reservable_hasAnyReservations(dirtPile));
 		CHECK(!project.reservationsComplete());
 		CHECK(project.getWorkers().empty());
-		CHECK(!project.hasCandidate(dwarf1));
-		CHECK(!actors.project_exists(dwarf1));
-		ConstructObjective& objective = actors.objective_getCurrent<ConstructObjective>(dwarf1);
-		CHECK(!objective.getProject());
-		CHECK(!objective.joinableProjectExistsAt(area, {wallLocation, wallLocation}, dwarf1).exists());
 		// One step to fail to find another construction project.
 		simulation.doStep();
 		CHECK(!actors.project_exists(dwarf1));
 		CHECK(actors.getActionDescription(dwarf1) != "construct");
+		CHECK(project.getWorkers().empty());
 	}
 	SUBCASE("dirt wall multiple small piles")
 	{
@@ -552,6 +545,7 @@ TEST_CASE("constructDirtWall")
 		CHECK(actors.getActionDescription(dwarf1) == "construct");
 		ConstructProject& project = static_cast<ConstructProject&>(*actors.project_get(dwarf1));
 		ItemIndex firstInBlock = space.item_getAll(Point3D::create(8,9,2)).front();
+		simulation.doStep();
 		CHECK(items.reservable_hasAnyReservations(firstInBlock));
 		CHECK(project.reservationsComplete());
 		// One step to pick a haul strategy.

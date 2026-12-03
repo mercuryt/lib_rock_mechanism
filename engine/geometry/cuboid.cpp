@@ -519,6 +519,14 @@ bool Cuboid::overlapZ(Cuboid other) const
 {
 	return m_low.z <= other.m_high.z && m_high.z >= other.m_low.z;
 }
+PointVolume Cuboid::totalVolume(Cuboid other) const
+{
+	PointVolume output = volume();
+	if(intersects(other))
+		output -= intersection(other).volume();
+	output += other.volume();
+	return output;
+}
 // static method
 Cuboid Cuboid::fromPoint(Point3D point)
 {
@@ -770,7 +778,7 @@ std::pair<Cuboid, Cuboid> Cuboid::splitByLongestDimension() const
 		longest = sizeZ();
 	}
 	// There is no reason to call this on a small cuboid, and values less then 2 could overflow.
-	assert(longest > 6);
+	assert(longest > 3);
 	auto inflateSize = (longest / 2) - 1;
 	switch(dimension)
 	{

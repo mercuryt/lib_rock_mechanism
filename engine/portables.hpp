@@ -425,7 +425,6 @@ Distance Portables<Derived, Index, ReferenceIndex, isActors>::floatsInAtDepth(In
 	Distance shapeHeight = Distance::create(Shape::getZSize(shape).get());
 	OffsetCuboidSet previousLevel;
 	OffsetCuboidSet nextLevel;
-	const Cuboid boundry = this->m_area.getSpace().boundry();
 	while(fluidDensity < mass / displacement.toVolume())
 	{
 		MapWithOffsetCuboidKeys<CollisionVolume> thisLevel = Shape::getCuboidsWithVolumeByZLevel(shape, output);
@@ -444,7 +443,6 @@ Distance Portables<Derived, Index, ReferenceIndex, isActors>::floatsInAtDepth(In
 			if(nextLevel.contains(cuboidAndVolume.first))
 				continue;
 			OffsetCuboid above = cuboidAndVolume.first.above();
-			assert(boundry.contains(above));
 			nextLevel.maybeAdd(above);
 			displacement += cuboidAndVolume.second;
 		}

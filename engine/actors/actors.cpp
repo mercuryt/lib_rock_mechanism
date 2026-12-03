@@ -1065,10 +1065,11 @@ void Actors::satisfyNeeds(ActorIndex index)
 	if(m_mustEat[index]->getMassFoodRequested() != 0)
 		m_mustEat[index]->eat(m_area, m_mustEat[index]->getMassFoodRequested());
 }
-void Actors::noWander()
+void Actors::noWander([[maybe_unused]] bool assert)
 {
 #ifdef DEBUG
 	m_noWander = true;
+	m_assertNoWander = assert;
 #endif
 }
 // Sleep.

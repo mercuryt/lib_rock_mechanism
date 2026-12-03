@@ -259,6 +259,7 @@ public:
 	[[nodiscard]] bool operator==(const Project& other) const { return &other == this; }
 	virtual ~Project() = default;
 	// For testing.
+	void setMinimumHaulSpeed(Speed speed) { m_minimumMoveSpeed = speed; }
 	[[nodiscard]] const ProjectWorker& getProjectWorkerFor(ActorReference actor) const { return m_workers[actor]; }
 	[[nodiscard]] auto& getWorkers() { return m_workers; }
 	[[nodiscard]] Quantity getHaulRetries() const { return m_haulRetries; }

@@ -27,9 +27,9 @@ void CraftCancelInputAction::execute()
 	m_area.m_hasCraftingLocationsAndJobs.at(m_faction).removeJob(m_job);
 }
 */
-void CraftStepTypeCategory::create(std::string name) { craftStepTypeCategoryData.m_name.add(name); }
+void CraftStepTypeCategory::create(const std::string& name) { craftStepTypeCategoryData.m_name.add(name); }
 CraftStepTypeCategoryId CraftStepTypeCategory::size() { return CraftStepTypeCategoryId::create(craftStepTypeCategoryData.m_name.size());}
-CraftStepTypeCategoryId CraftStepTypeCategory::byName(const std::string name)
+CraftStepTypeCategoryId CraftStepTypeCategory::byName(const std::string& name)
 {
 	auto found = craftStepTypeCategoryData.m_name.find(name);
 	assert(found != craftStepTypeCategoryData.m_name.end());
@@ -40,7 +40,7 @@ std::string CraftStepTypeCategory::getName(CraftStepTypeCategoryId id) { return 
 CraftStepProjectHasShapeDishonorCallback::CraftStepProjectHasShapeDishonorCallback(const Json& data, DeserializationMemo& deserializationMemo) :
 	m_craftStepProject(*static_cast<CraftStepProject*>(deserializationMemo.m_projects.at(data["project"].get<uintptr_t>()))) { }
 
-void CraftJobType::create(std::string name, ItemTypeId productType, const Quantity productQuantity, MaterialCategoryTypeId category, std::vector<CraftStepType> stepTypes)
+void CraftJobType::create(const std::string& name, ItemTypeId productType, Quantity productQuantity, MaterialCategoryTypeId category, std::vector<CraftStepType> stepTypes)
 {
 	craftJobTypeData.m_name.add(name);
 	craftJobTypeData.m_productType.add(productType);
@@ -49,7 +49,7 @@ void CraftJobType::create(std::string name, ItemTypeId productType, const Quanti
 	craftJobTypeData.m_stepTypes.add(stepTypes);
 }
 CraftJobTypeId CraftJobType::size() { return CraftJobTypeId::create(craftJobTypeData.m_name.size());}
-CraftJobTypeId CraftJobType::byName(const std::string name)
+CraftJobTypeId CraftJobType::byName(const std::string& name)
 {
 	auto found = craftJobTypeData.m_name.find(name);
 	assert(found != craftJobTypeData.m_name.end());
@@ -142,7 +142,7 @@ std::vector<std::tuple<ItemTypeId, MaterialTypeId, Quantity>> CraftStepProject::
 			std::get<1>(tuple) = m_craftJob.materialType;
 	return output;
 }
-CraftJob::CraftJob(const CraftJobTypeId cjt, HasCraftingLocationsAndJobsForFaction& hclaj, const ItemIndex wp, const MaterialTypeId mt, int msl) :
+CraftJob::CraftJob(CraftJobTypeId cjt, HasCraftingLocationsAndJobsForFaction& hclaj, ItemIndex wp, MaterialTypeId mt, int msl) :
 		craftJobType(cjt), hasCraftingLocationsAndJobs(hclaj), materialType(mt),
 		stepIterator(CraftJobType::getStepTypes(craftJobType).begin()), minimumSkillLevel(msl),
 		totalSkillPoints(0), reservable(Quantity::create(1))
@@ -201,9 +201,9 @@ std::string CraftJob::describe() const
 	return output;
 }
 // HasCraftingLocationsAndJobs
-HasCraftingLocationsAndJobsForFaction::HasCraftingLocationsAndJobsForFaction(const Json& data, DeserializationMemo& deserializationMemo, FactionId f) :
-	m_area(deserializationMemo.area(data["area"])),
- 	m_faction(f)
+HasCraftingLocationsAndJobsForFaction::HasCraftingLocationsAndJobsForFaction(const Json& data, DeserializationMemo& deserializationMemo, FactionId faction, Area& area) :
+	m_area(area),
+ 	m_faction(faction)
 {
 	for(const Json& pair : data["locationsByCategory"])
 	{
@@ -288,12 +288,12 @@ Json HasCraftingLocationsAndJobsForFaction::toJson() const
 		data["jobs"].push_back(job.toJson());
 	return data;
 }
-void HasCraftingLocationsAndJobsForFaction::addLocation(CraftStepTypeCategoryId category, const Point3D point)
+void HasCraftingLocationsAndJobsForFaction::addLocation(CraftStepTypeCategoryId category, Point3D point)
 {
 	m_locationsByCategory.getOrCreate(category).insert(point);
 	util::addUniqueToVectorAssert(m_stepTypeCategoriesByLocation.getOrCreate(point), category);
 }
-void HasCraftingLocationsAndJobsForFaction::removeLocation(CraftStepTypeCategoryId category, const Point3D point)
+void HasCraftingLocationsAndJobsForFaction::removeLocation(CraftStepTypeCategoryId category, Point3D point)
 {
 	for(const CraftJob& craftJob : m_jobs)
 	{
@@ -309,9 +309,9 @@ void HasCraftingLocationsAndJobsForFaction::removeLocation(CraftStepTypeCategory
 	else
 		util::removeFromVectorByValueUnordered(m_stepTypeCategoriesByLocation[point], category);
 }
-void HasCraftingLocationsAndJobsForFaction::maybeRemoveCuboid(const Cuboid cuboid)
+void HasCraftingLocationsAndJobsForFaction::maybeRemoveCuboid(Cuboid cuboid)
 {
-	for(const Point3D point : cuboid)
+	for(Point3D point : cuboid)
 		if(m_stepTypeCategoriesByLocation.contains(point))
 		{
 			std::vector<CraftStepTypeCategoryId> categories(m_stepTypeCategoriesByLocation[point].begin(), m_stepTypeCategoriesByLocation[point].end());
@@ -319,7 +319,7 @@ void HasCraftingLocationsAndJobsForFaction::maybeRemoveCuboid(const Cuboid cuboi
 				removeLocation(category, point);
 		}
 }
-void HasCraftingLocationsAndJobsForFaction::addJob(const CraftJobTypeId craftJobType, const MaterialTypeId materialType, const Quantity quantity, int minimumSkillLevel)
+void HasCraftingLocationsAndJobsForFaction::addJob(CraftJobTypeId craftJobType, MaterialTypeId materialType, Quantity quantity, int minimumSkillLevel)
 {
 	if(CraftJobType::getMaterialTypeCategory(craftJobType).exists() && materialType.exists())
 		assert(MaterialType::getMaterialTypeCategory(materialType) == CraftJobType::getMaterialTypeCategory(craftJobType));
@@ -400,7 +400,7 @@ void HasCraftingLocationsAndJobsForFaction::unindexUnassigned(CraftJob& craftJob
 	else
 		util::removeFromVectorByValueUnordered(m_unassignedProjectsBySkill[craftStepType.skillType], &craftJob);
 }
-void HasCraftingLocationsAndJobsForFaction::jobComplete(CraftJob& craftJob, const Point3D location)
+void HasCraftingLocationsAndJobsForFaction::jobComplete(CraftJob& craftJob, Point3D location)
 {
 	ItemIndex product;
 	Space& space = m_area.getSpace();
@@ -440,7 +440,7 @@ void HasCraftingLocationsAndJobsForFaction::jobComplete(CraftJob& craftJob, cons
 	m_area.m_hasStockPiles.getForFaction(m_faction).maybeAddItem(product);
 	m_jobs.remove(craftJob);
 }
-void HasCraftingLocationsAndJobsForFaction::makeAndAssignStepProject(CraftJob& craftJob, const Point3D location, CraftObjective& objective, ActorIndex actor)
+void HasCraftingLocationsAndJobsForFaction::makeAndAssignStepProject(CraftJob& craftJob, Point3D location, CraftObjective& objective, ActorIndex actor)
 {
 	Actors& actors = m_area.getActors();
 	craftJob.craftStepProject = std::make_unique<CraftStepProject>(actors.getFaction(actor), m_area, location, *craftJob.stepIterator, craftJob);
@@ -456,7 +456,7 @@ bool HasCraftingLocationsAndJobsForFaction::hasLocationsFor(const CraftJobTypeId
 			return false;
 	return true;
 }
-std::vector<CraftStepTypeCategoryId>& HasCraftingLocationsAndJobsForFaction::getStepTypeCategoriesForLocation(const Point3D location)
+std::vector<CraftStepTypeCategoryId>& HasCraftingLocationsAndJobsForFaction::getStepTypeCategoriesForLocation(Point3D location)
 {
 	if(!m_stepTypeCategoriesByLocation.contains(location))
 	{
@@ -465,7 +465,7 @@ std::vector<CraftStepTypeCategoryId>& HasCraftingLocationsAndJobsForFaction::get
 	}
 	return m_stepTypeCategoriesByLocation[location];
 }
-CraftStepTypeCategoryId HasCraftingLocationsAndJobsForFaction::getDisplayStepTypeCategoryForLocation(const Point3D location) const
+CraftStepTypeCategoryId HasCraftingLocationsAndJobsForFaction::getDisplayStepTypeCategoryForLocation(Point3D location) const
 {
 	if(!m_stepTypeCategoriesByLocation.contains(location))
 		return CraftStepTypeCategoryId::null();
@@ -497,7 +497,7 @@ std::pair<CraftJob*, Point3D> HasCraftingLocationsAndJobsForFaction::getJobForAt
 bool HasCraftingLocationsAndJobsForFaction::queryAny(const Cuboid cuboid)
 {
 	for(const auto& [category, locations] : m_locationsByCategory)
-		for(const Point3D point : locations)
+		for(Point3D point : locations)
 			if(cuboid.contains(point))
 				return true;
 	return false;
@@ -507,7 +507,7 @@ void AreaHasCraftingLocationsAndJobs::load(const Json& data, DeserializationMemo
 	for(const Json& pair : data["projects"])
 	{
 		FactionId faction = pair[0].get<FactionId>();
-		m_data.try_emplace(faction, pair[1], deserializationMemo, faction);
+		m_data.try_emplace(faction, pair[1], deserializationMemo, faction, m_area);
 	}
 }
 void AreaHasCraftingLocationsAndJobs::loadWorkers(const Json& data, DeserializationMemo& deserializationMemo)

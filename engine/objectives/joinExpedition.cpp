@@ -42,11 +42,11 @@ PathResult JoinExpeditionPathRequest::readStep(Area& area, const AreaHasPathsFor
 	const Space& space = area.getSpace();
 	Facing6 facingFromAreaToExpedition = area.m_location.getFacing6Twords(expedition.location);
 	Cuboid exitFace = space.boundry().getFace(facingFromAreaToExpedition);
-	auto longRangeCondition = [exitFace](Cuboid cuboid) -> bool { return cuboid.isTouchingFaceFromInside(exitFace); };
+	auto longRangeCondition = [exitFace](Cuboid cuboid) -> bool { return exitFace.isTouchingFaceFromInside(cuboid); };
 	auto shortRangeCondition = [this, &space, exitFace](Point3D point, Facing4 facingCandidate) -> Point3D
 	{
 		Cuboid shapeBoundry = Shape::getBoundryAtWithFacing(shape, space, point, facingCandidate);
-		return shapeBoundry.isTouchingFaceFromInside(exitFace) ? point : Point3D::null();
+		return exitFace.isTouchingFaceFromInside(shapeBoundry) ? point : Point3D::null();
 	};
 	constexpr bool anyOccupied = false;
 	constexpr bool useAdjacent = false;

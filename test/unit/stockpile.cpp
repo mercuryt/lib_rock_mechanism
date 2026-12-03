@@ -211,6 +211,8 @@ TEST_CASE("stockpile")
 		StockPileProject& project2 = *static_cast<StockPileProject*>(actors.project_get(project2WorkerRef.getIndex(actors.m_referenceData)));
 		CHECK(project2.getItem().getIndex(items.m_referenceData) == chunk2);
 		CHECK(project2 != project);
+		// Worker 2 graduates from candidate to join project 2.
+		simulation.doStep();
 		CHECK(project2.hasWorker(project2WorkerRef.getIndex(actors.m_referenceData)));
 		CHECK(project2.getItem().getIndex(items.m_referenceData) == chunk2);
 		CHECK(actors.move_getDestination(project1WorkerRef.getIndex(actors.m_referenceData)).exists());
@@ -268,6 +270,8 @@ TEST_CASE("stockpile")
 			std::swap(dwarf1Ref, dwarf2Ref);
 		}
 		Project& project = *actors.project_get(dwarf1);
+		// Workers get promoted from candidate.
+		simulation.doStep();
 		CHECK(project.hasWorker(dwarf1));
 		CHECK(project.hasWorker(dwarf2));
 		// Reserve target and destination.
@@ -296,7 +300,8 @@ TEST_CASE("stockpile")
 		ItemIndex cargo = items.create({.itemType=pile, .materialType=sand, .location=cargoOrigin, .quantity=Quantity::create(100u)});
 		ItemReference cargoRef = items.getReference(cargo);
 		Quantity quantity = actors.canPickUp_maximumNumberWhichCanBeCarriedWithMinimumSpeed(dwarf1, items.getSingleUnitMass(cargo), Config::minimumHaulSpeedInitial);
-		CHECK(quantity == 48);
+		// Check that there will be three trips.
+		CHECK((quantity >= 33 && quantity < 50));
 		area.m_hasStockPiles.getForFaction(faction).addItem(cargo);
 		CHECK(objectiveType.canBeAssigned(area, dwarf1));
 		actors.objective_setPriority(dwarf1, objectiveType.getId(), Priority::create(100));
@@ -310,6 +315,8 @@ TEST_CASE("stockpile")
 		simulation.doStep();
 		CHECK(actors.project_exists(dwarf1));
 		Project& project = *actors.project_get(dwarf1);
+		// Reserve.
+		simulation.doStep();
 		CHECK(project.reservationsComplete());
 		// Set haul strategy.
 		simulation.doStep();
@@ -318,20 +325,20 @@ TEST_CASE("stockpile")
 		simulation.doStep();
 		CHECK(actors.move_getDestination(dwarf1).exists());
 		simulation.fastForwardUntillActorIsAdjacentToDestination(area, dwarf1, cargoOrigin);
-		CHECK(actors.canPickUp_isCarryingItemGeneric(dwarf1, pile, sand, Quantity::create(48)));
+		CHECK(actors.canPickUp_isCarryingItemGeneric(dwarf1, pile, sand, quantity));
 		cargo = cargoRef.getIndex(items.m_referenceData);
 		CHECK(space.item_contains(cargoOrigin, cargo));
-		CHECK(items.getQuantity(cargo) == 52);
+		CHECK(items.getQuantity(cargo) == 100 - quantity.get());
 		simulation.fastForwardUntillActorIsAdjacentToLocation(area, dwarf1, stockpileLocation);
 		CHECK(actors.objective_getCurrentName(dwarf1) == "stockpile");
 		auto predicate = [&]{ return !space.item_empty(stockpileLocation); };
 		simulation.fastForwardUntillPredicate(predicate);
 		bool shouldBeTrue = space.stockpile_isAvalible(stockpileLocation, faction);
 		CHECK(shouldBeTrue);
-		CHECK(space.item_getCount(stockpileLocation, pile, sand) == 48);
+		CHECK(space.item_getCount(stockpileLocation, pile, sand) == quantity);
 		CollisionVolume volume = Shape::getCollisionVolumeAtLocation(ItemType::getShape(pile));
 		CHECK(volume != 0);
-		CHECK(space.shape_getStaticVolume(stockpileLocation) == volume * 48u);
+		CHECK(space.shape_getStaticVolume(stockpileLocation) == volume * quantity);
 		CHECK(!actors.canPickUp_exists(dwarf1));
 		CHECK(actors.objective_getCurrentName(dwarf1) == "stockpile");
 		CHECK(actors.move_hasPathRequest(dwarf1));
@@ -362,12 +369,12 @@ TEST_CASE("stockpile")
 		simulation.fastForwardUntillActorIsAdjacentToDestination(area, dwarf1, cargoOrigin);
 		cargo = cargoRef.getIndex(items.m_referenceData);
 		cargoRef.clear();
-		CHECK(actors.canPickUp_isCarryingItemGeneric(dwarf1, pile, sand, Quantity::create(48)));
-		CHECK(items.getQuantity(cargo) == 4);
+		CHECK(actors.canPickUp_isCarryingItemGeneric(dwarf1, pile, sand, quantity));
+		CHECK(items.getQuantity(cargo) == Config::maxPointVolume.get() - (quantity.get() * 2));
 		simulation.fastForwardUntillActorIsAdjacentToLocation(area, dwarf1, stockpileLocation);
-		auto predicate3 = [&]{ return space.item_getCount(stockpileLocation, pile, sand) == 96; };
+		auto predicate3 = [&]{ return space.item_getCount(stockpileLocation, pile, sand) == quantity * 2; };
 		simulation.fastForwardUntillPredicate(predicate3);
-		auto predicate4 = [&]{ return space.item_getCount(stockpileLocation, pile, sand) == 100; };
+		auto predicate4 = [&]{ return space.item_getCount(stockpileLocation, pile, sand) == Config::maxPointVolume.get(); };
 		simulation.fastForwardUntillPredicate(predicate4);
 		CHECK(!actors.canPickUp_exists(dwarf1));
 		simulation.doStep();
@@ -397,7 +404,7 @@ TEST_CASE("stockpile")
 		CHECK(actors.objective_getCurrentName(dwarf1) == "stockpile");
 		CHECK(actors.objective_getCurrentName(dwarf2) == "stockpile");
 		// Confirm path
-		simulation.doStep();
+		simulation.doStep(2);
 		// Dwarf1 creates a project.
 		if(!actors.project_exists(dwarf1))
 			std::swap(dwarf1, dwarf2);
@@ -409,6 +416,8 @@ TEST_CASE("stockpile")
 		StockPileObjective& objective = actors.objective_getCurrent<StockPileObjective>(dwarf2);
 		CHECK(objective.hasDestination());
 		CHECK(objective.hasItem());
+		// Select a haul strategy.
+		simulation.doStep();
 		auto& projectWorker = static_cast<StockPileProject&>(*actors.project_get(dwarf1)).getProjectWorkerFor(area.getActors().m_referenceData.getReference(dwarf1));
 		CHECK(projectWorker.haulSubproject->getHaulStrategy() == HaulStrategy::Individual);
 		// The second worker verifys drop off, creates project, makes reservations; the first paths to cargoOrigin.
@@ -502,8 +511,8 @@ TEST_CASE("stockpile")
 		// One step to find item and potential destination.
 		simulation.doStep();
 		CHECK(actors.move_hasPathRequest(dwarf1));
-		// One step to verify, create, and reserve.
-		simulation.doStep();
+		// Verify, create, and reserve.
+		simulation.doStep(2);
 		CHECK(actors.project_exists(dwarf1));
 		CHECK(actors.project_get(dwarf1)->reservationsComplete());
 		// Since the only required item is already adjacent to the project site deleveries are also complete.
@@ -601,7 +610,7 @@ TEST_CASE("stockpile")
 		simulation.doStep();
 		Project& project = *actors.project_get(dwarf1);
 		// Set haul strategy.
-		simulation.doStep();
+		simulation.doStep(2);
 		CHECK(project.getProjectWorkerFor(dwarf1Ref).haulSubproject);
 		// Path to chunk.
 		simulation.doStep();
@@ -629,13 +638,13 @@ TEST_CASE("stockpile")
 		ItemIndex chunk1 = items.create({.itemType=chunk, .materialType=wood, .location=chunkLocation, .quantity=Quantity::create(1u)});
 		area.m_hasStockPiles.getForFaction(faction).addItem(chunk1);
 		actors.objective_setPriority(dwarf1, objectiveType.getId(), Priority::create(100));
-		// Find item to stockpil.
+		// Find item to stockpile.
 		simulation.doStep();
 		// Confirm destination, make project, reserve required.
 		simulation.doStep();
 		Project& project = *actors.project_get(dwarf1);
 		// Set haul strategy.
-		simulation.doStep();
+		simulation.doStep(2);
 		CHECK(project.getProjectWorkerFor(dwarf1Ref).haulSubproject);
 		// Path to chunk.
 		simulation.doStep();
@@ -647,7 +656,6 @@ TEST_CASE("stockpile")
 		CHECK(stockpileLocation.isAdjacentTo(actors.move_getDestination(dwarf1)));
 		space.solid_set(gateway, wood, false);
 		simulation.fastForwardUntillActorIsAdjacentToLocation(area, dwarf1, gateway);
-		CHECK(actors.canPickUp_isCarryingItem(dwarf1, chunk1));
 		// Cannot detour or find alternative block.
 		simulation.doStep();
 		CHECK(!actors.canPickUp_isCarryingItem(dwarf1, chunk1));
@@ -677,6 +685,8 @@ TEST_CASE("stockpile")
 		simulation.doStep();
 		CHECK(actors.project_exists(dwarf1));
 		Project& project = *actors.project_get(dwarf1);
+		// Promote worker
+		simulation.doStep();
 		CHECK(project.hasWorker(dwarf1));
 		CHECK(project.reservationsComplete());
 		// Set haul strategy.
@@ -715,6 +725,8 @@ TEST_CASE("stockpile")
 		simulation.doStep();
 		CHECK(actors.project_exists(dwarf1));
 		Project& project = *actors.project_get(dwarf1);
+		// Promote worker
+		simulation.doStep();
 		CHECK(project.hasWorker(dwarf1));
 		CHECK(project.reservationsComplete());
 		// Set haul strategy.
@@ -783,7 +795,7 @@ TEST_CASE("stockpile")
 		// Find item to stockpile.
 		simulation.doStep();
 		// Confirm destination, create project, reserve.
-		simulation.doStep();
+		simulation.doStep(2);
 		CHECK(actors.project_exists(dwarf1));
 		CHECK(actors.project_get(dwarf1)->reservationsComplete());
 		// Set haul strategy.

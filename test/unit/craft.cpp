@@ -139,17 +139,21 @@ TEST_CASE("craft")
 			ItemIndex bucket = job->workPiece.getIndex(items.m_referenceData);
 			CHECK(items.getLocation(bucket) == sawingLocation);
 			CHECK(area.getTotalCountOfItemTypeOnSurface(ItemType::byName("board")) == 9);
-			// There is more wood working to be done.
-			CHECK(craftObjectiveTypeWoodWorking.canBeAssigned(area, dwarf1));
+			// Dwarf1 has been assigned to step two.
+			CHECK(actors.objective_getCurrentName(dwarf1) == "craft: wood working");
+			// There is no more wood working to be done.
+			CHECK(!craftObjectiveTypeWoodWorking.canBeAssigned(area, dwarf1));
 			// There is still no assembling to be done.
 			CHECK(!craftObjectiveTypeAssembling.canBeAssigned(area, dwarf1));
 			predicate = [&]() { return items.getLocation(bucket) == chiselLocation && job->getStep() == 3; };
 			simulation.fastForwardUntillPredicate(predicate, 21);
 			// There is no wood working to be done.
 			CHECK(!craftObjectiveTypeWoodWorking.canBeAssigned(area, dwarf1));
-			// There is assembling to be done.
-			CHECK(craftObjectiveTypeAssembling.canBeAssigned(area, dwarf1));
-			// Find a project to join.
+			// Dwarf1 has been assigned to step three.
+			CHECK(actors.objective_getCurrentName(dwarf1) == "craft: assembling");
+			// There is no assembling to be done.
+			CHECK(!craftObjectiveTypeAssembling.canBeAssigned(area, dwarf1));
+			// Reserve project.
 			simulation.doStep();
 			CHECK(actors.objective_getCurrentName(dwarf1) == "craft: assembling");
 			CHECK(job->craftStepProject->reservationsComplete());

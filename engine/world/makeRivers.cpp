@@ -136,12 +136,14 @@ std::vector<Point3D> MakeRivers::pathToRiverOrOcean(Point3D headwaters) const
 	std::vector<Open> openList;
 	CuboidSet closedList;
 	SmallMap<Point3D, Point3D> toFrom;
-	auto priority = [this](const Point3D point, int cost) -> int {
+	auto priority = [this](Point3D point, int cost) -> int
+	{
+		auto isLower = [pointZ = point.z](Cuboid cuboid, FluidTypeId){ return cuboid.m_high.z <= pointZ; };
 		Distance distanceToFluid = m_world.m_fluid.distanceWithCondition(
 			point,
 			Config::World::maxRangeOfRiverToOcean,
 			// Fluid river is flowing to meet must be at the same or lower elevation.
-			[point](Cuboid cuboid, FluidTypeId){ return cuboid.m_high.z <= point.z; }
+			isLower
 		);
 		return distanceToFluid.get() + cost;
 	};
@@ -154,7 +156,7 @@ std::vector<Point3D> MakeRivers::pathToRiverOrOcean(Point3D headwaters) const
 		(*iter) = openList.back();
 		openList.pop_back();
 		Cuboid adjacent = current.point.inflated();
-		if(current.point.isTouchingFaceFromInside(m_world.m_boundry) || m_world.m_fluid.queryAny(adjacent) || m_world.m_smallRivers.queryAny(adjacent))
+		if(m_world.m_boundry.isTouchingFaceFromInside(current.point.toCuboid()) || m_world.m_fluid.queryAny(adjacent) || m_world.m_smallRivers.queryAny(adjacent))
 		{
 			// End found.
 			std::vector<Point3D> route;

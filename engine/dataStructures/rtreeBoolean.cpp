@@ -179,7 +179,7 @@ std::tuple<Cuboid, RTreeArrayIndex, RTreeArrayIndex> RTreeBoolean::findPairWithL
 			Cuboid sum = firstCuboid;
 			sum.maybeExpand(secondCuboid);
 			PointVolume size = sum.volume();
-			PointVolume emptySpace = size - (firstCuboid.volume() + secondCuboid.volume());
+			PointVolume emptySpace = size - firstCuboid.totalVolume(secondCuboid);
 			// If empty space is equal then prefer the smaller result.
 			// TODO: This may be counter productive.
 			if(resultEmptySpace > emptySpace || (resultEmptySpace == emptySpace && resultSize > size))

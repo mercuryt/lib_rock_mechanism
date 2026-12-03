@@ -88,8 +88,12 @@ void ObjectiveTypePrioritySet::setObjectiveFor(Area& area, ActorIndex actor)
 		}
 	}
 	#ifdef DEBUG
-		if(area.getActors().m_noWander)
+		Actors& actors = area.getActors();
+		if(actors.m_noWander)
+		{
+			assert(!actors.m_assertNoWander);
 			return;
+		}
 	#endif
 	// No assignable tasks, do an idle task.
 	if(!area.getActors().stamina_isFull(actor))

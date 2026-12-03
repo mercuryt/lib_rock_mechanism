@@ -107,11 +107,11 @@ PathResult AreaHasPathsForMoveType::pathToEdge(const PathParamaters& params) con
 {
 	const Space& space = params.area.getSpace();
 	Cuboid boundry = space.boundry();
-	auto longRangeCondition = [boundry](const Cuboid cuboid) -> bool { return cuboid.isTouchingFaceFromInside(boundry); };
+	auto longRangeCondition = [boundry](const Cuboid cuboid) -> bool { return boundry.isTouchingFaceFromInside(cuboid); };
 	auto shortRangeCondition = [&space, &params, boundry](const Point3D point, const Facing4 facing) -> Point3D
 	{
 		Cuboid shapeBoundry = Shape::getBoundryAtWithFacing(params.shape, space, point, facing);
-		return shapeBoundry.isTouchingFaceFromInside(boundry) ? point : Point3D::null();
+		return boundry.isTouchingFaceFromInside(shapeBoundry) ? point : Point3D::null();
 	};
 	return longRangePath::getPath(m_enterable, longRangeCondition, shortRangeCondition, params);
 }

@@ -40,7 +40,7 @@ CuboidSet Support::getUnsupported(const Area& area, const Cuboid cuboid) const
 	{
 		const Cuboid candidate = openList.back();
 		openList.popBack();
-		if(candidate.isTouchingFaceFromInside(boundry))
+		if(boundry.isTouchingFaceFromInside(candidate))
 			// If candidate is touching the edge of the space then all are supported.
 			return {};
 		Cuboid adjacentCuboid = candidate;

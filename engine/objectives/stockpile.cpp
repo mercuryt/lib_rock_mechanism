@@ -127,6 +127,8 @@ ItemIndex StockPileObjective::getItem(const Area& area, ActorIndex actor) const
 	return area.getSpace().item_getOneWithCondition(m_itemStartLocation, [this, &items, stockPile](const ItemIndex item){
 		return items.getItemType(item) == m_itemType && stockPile->accepts(item); });
 }
+// Check if project has item rather then checking m_itemStartLocation because m_itemStartLocation may be empty.
+bool StockPileObjective::hasItem() const { return m_project != nullptr ? m_project->getItem().exists() : m_itemStartLocation.exists(); }
 // Path Reqests
 // Searches for an Item and destination to make a hauling project for m_objective.m_actor.
 StockPilePathRequest::StockPilePathRequest(Area& area, StockPileObjective& spo, ActorIndex actorIndex) :

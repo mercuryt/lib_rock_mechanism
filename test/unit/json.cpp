@@ -296,6 +296,11 @@ TEST_CASE("json")
 			// One step to confirm the destaination.
 			simulation.doStep();
 			CHECK(area.m_hasStockPiles.getForFaction(faction).getItemsWithProjectsCount() == 1);
+			// One step to promote from candidate to worker.
+			StockPileObjective& objective = actors.objective_getCurrent<StockPileObjective>(dwarf1);
+			StockPileProject& project = *objective.m_project;
+			simulation.doStep();
+			CHECK(project.getWorkers().size() == 1);
 
 			areaData = area.toJson();
 			simulationData = simulation.toJson();
@@ -348,6 +353,8 @@ TEST_CASE("json")
 			items.create({.itemType = ItemType::byName("chisel"), .materialType = bronze, .location = Point3D::create(3, 6, 1), .quality = Quality::create(25), .percentWear = Percent::create(0)});
 			items.create({.itemType = ItemType::byName("log"), .materialType = wood, .location = Point3D::create(3, 8, 1), .quantity = Quantity::create(1)});
 			// One step to find the designation.
+			simulation.doStep();
+			// One step to promote from candidate to worker.
 			simulation.doStep();
 
 			areaData = area.toJson();

@@ -481,7 +481,7 @@ void AreaHasStockPilesForFaction::setUnavailable(StockPile& stockPile)
 		m_itemsWithDestinationsByStockPile.erase(&stockPile);
 	}
 }
-void AreaHasStockPilesForFaction::makeProject(const ItemIndex item, const Point3D destination, StockPileObjective& objective, ActorIndex actor)
+void AreaHasStockPilesForFaction::makeProject(ItemIndex item, Point3D destination, StockPileObjective& objective, ActorIndex actor)
 {
 	Space& space = m_area.getSpace();
 	Actors& actors = m_area.getActors();
@@ -516,6 +516,7 @@ void AreaHasStockPilesForFaction::makeProject(const ItemIndex item, const Point3
 }
 void AreaHasStockPilesForFaction::cancelProject(StockPileProject& project)
 {
+
 	Items& items = m_area.getItems();
 	ItemIndex item = project.m_item.getIndex(items.m_referenceData);
 	destroyProject(project);

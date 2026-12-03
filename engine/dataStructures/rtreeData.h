@@ -50,10 +50,10 @@ class RTreeData
 		RTreeArrayIndex m_childBegin = RTreeArrayIndex::create(nodeSize);
 		// TODO: store sort order?
 	public:
-		[[nodiscard]] const auto& getCuboids() const { return m_cuboids; }
-		[[nodiscard]] const auto& getDataAndChildIndices() const { return m_dataAndChildIndices; }
-		[[nodiscard]] auto& getDataAndChildIndices() { return m_dataAndChildIndices; }
-		[[nodiscard]] const auto& getParent() const { return m_parent; }
+		[[nodiscard]] const CuboidArray<nodeSize>& getCuboids() const { return m_cuboids; }
+		[[nodiscard]] const StrongArray<DataOrChild, RTreeArrayIndex, nodeSize>& getDataAndChildIndices() const { return m_dataAndChildIndices; }
+		[[nodiscard]] StrongArray<DataOrChild, RTreeArrayIndex, nodeSize>& getDataAndChildIndices() { return m_dataAndChildIndices; }
+		[[nodiscard]] const RTreeNodeIndex& getParent() const { return m_parent; }
 		[[nodiscard]] int getLeafCount() const { return m_leafEnd.get(); }
 		[[nodiscard]] int getChildCount() const { return nodeSize - m_childBegin.get(); }
 		[[nodiscard]] int unusedCapacity() const { return (m_childBegin - m_leafEnd).get(); }
@@ -496,9 +496,9 @@ public:
 			auto index = openList.back();
 			openList.popBack();
 			const Node& node = m_nodes[index];
-			const auto& nodeCuboids = node.getCuboids();
+			const CuboidArray<nodeSize>& nodeCuboids = node.getCuboids();
 			const auto& intersectMask = nodeCuboids.indicesOfIntersectingCuboids(shape);
-			const auto leafCount = node.getLeafCount();
+			int leafCount = node.getLeafCount();
 			if(leafCount != 0 && intersectMask.head(leafCount).any())
 				return false;
 			if(node.hasChildren())

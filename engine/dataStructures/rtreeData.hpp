@@ -370,7 +370,7 @@ std::tuple<Cuboid, RTreeArrayIndex, RTreeArrayIndex> RTreeData<T, config_, nullP
 			Cuboid sum = firstCuboid;
 			sum.maybeExpand(secondCuboid);
 			PointVolume size = sum.volume();
-			PointVolume emptySpace = size - (firstCuboid.volume() + secondCuboid.volume());
+			PointVolume emptySpace = size - firstCuboid.totalVolume(secondCuboid);
 			// If empty space is equal then prefer the smaller result.
 			// TODO: This may be counter productive.
 			if(resultEmptySpace > emptySpace || (resultEmptySpace == emptySpace && resultSize > size))
@@ -1350,13 +1350,15 @@ Distance RTreeData<T, config_, nullPrimitive>::distanceWithCondition(Point3D poi
 	openList.insert(RTreeNodeIndex::create(0));
 	while(!openList.empty())
 	{
-		auto index{openList.back()};
+		RTreeNodeIndex index{openList.back()};
 		openList.popBack();
-		const Node& node{m_nodes[index]};
-		const auto& nodeCuboids{node.getCuboids()};
-		const auto& nodeDataAndChildIndices{node.getDataAndChildIndices()};
+		const Node& node = m_nodes[index];
+		const CuboidArray<nodeSize>& nodeCuboids = node.getCuboids();
+		const StrongArray<DataOrChild, RTreeArrayIndex, nodeSize>& nodeDataAndChildIndices = node.getDataAndChildIndices();
 		// If the point query intersects any leaf that passes condition then return 0;
+		int leafCount{node.getLeafCount()};
 		BitSet pointIntersectMask = BitSet::create(nodeCuboids.indicesOfIntersectingCuboids(point));
+		pointIntersectMask.clearAllAfterInclusive(leafCount);
 		while(!pointIntersectMask.empty())
 		{
 			RTreeArrayIndex i{pointIntersectMask.getNextAndClear()};
@@ -1368,14 +1370,13 @@ Distance RTreeData<T, config_, nullPrimitive>::distanceWithCondition(Point3D poi
 		BitSet sphereIntersectMask = BitSet::create(sphereIntersect);
 		if(!sphereIntersectMask.any())
 			continue;
-		const auto leafCount{node.getLeafCount()};
 		BitSet leafIntersectMask = sphereIntersectMask;
 		leafIntersectMask.clearAllAfterInclusive(leafCount);
 		if(leafCount != 0 && !leafIntersectMask.empty())
 		{
-			auto squaredDistances{nodeCuboids.squaredDistancesTo(point).head(leafCount)};
+			float nearestDistanceInNode = nodeCuboids.squaredDistancesTo(point).head(leafCount).minCoeff();
 			// Reduce query radius to nearest leaf.
-			DistanceFractional nearest{std::min(shape.radius, {std::sqrt((float)squaredDistances.minCoeff())})};
+			DistanceFractional nearest{std::min(shape.radius, {std::sqrt(nearestDistanceInNode)})};
 			if(nearest < shape.radius)
 			{
 				shape.radius = nearest;

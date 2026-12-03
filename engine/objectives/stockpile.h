@@ -39,8 +39,7 @@ public:
 	[[nodiscard]] bool destinationCondition(Area& area, const Point3D point, const ItemIndex item, ActorIndex actor);
 	[[nodiscard]] Json toJson() const;
 	[[nodiscard]] constexpr std::string name() const { return "stockpile"; }
-	// For debug.
-	[[nodiscard]] bool hasItem() const { return m_itemStartLocation.exists(); }
+	[[nodiscard]] bool hasItem() const;
 	[[nodiscard]] bool hasDestination() const { return m_stockPileLocation.exists(); }
 	[[nodiscard]] const Point3D getDestination() const { return m_stockPileLocation; }
 	[[nodiscard]] ItemIndex getItem(const Area& area, ActorIndex actor) const;

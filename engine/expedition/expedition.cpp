@@ -81,7 +81,7 @@ void SimulationHasExpeditions::doStep(Simulation& simulation, Step step)
 }
 void SimulationHasExpeditions::setLocation(Expedition& expedition, Simulation& simulation, Point3D location)
 {
-	assert(expedition.path.back() != location);
+	assert(expedition.path.empty() || expedition.path.back() != location);
 	auto& expeditionsTree = simulation.m_world->m_expeditions;
 	expeditionsTree.remove(expedition.location, expedition.id);
 	expeditionsTree.insert(location, expedition.id);
